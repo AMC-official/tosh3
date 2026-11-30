@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      html, body { margin: 0; background: #fff; overflow: hidden; }
+      /* the parent sizes this iframe; the canvas keeps its 4:3 picture while it scales down */
+      #stage { display: block; width: 100%; height: auto; max-width: 480px; }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage" width="480" height="360"></canvas>
+    <pre id="out" style="position:absolute;top:0;left:0;margin:0;padding:4px;max-width:470px;color:#c00;font:12px monospace;white-space:pre-wrap"></pre>
+    <!--
+      Everything here is a CLASSIC script. This page runs in a sandboxed iframe (opaque origin),
+      where <script type="module"> needs CORS headers that the dev server doesn't send for it,
+      so a module entry silently never ran. Classic scripts have no such requirement.
+      The vendor bundles are copied into public/vendor/ by scripts/copy-scratch-assets.mjs.
+    -->
+    <script src="/vendor/scratch-storage.js"></script>
+    <script src="/vendor/scratch-audio.js"></script>
+    <script src="/vendor/scratch-svg-renderer.js"></script>
+    <script src="/vendor/scratch-vm.js"></script>
+    <script src="/vendor/scratch-render.js"></script>
+    <script>
+      // cache-bust: the parent loads this page with ?v=<timestamp>, so the main script is always fresh
+      document.write('<script src="/sandbox/sandbox-main.js' + location.search + '"><\/script>')
+    </script>
+  </body>
+</html>

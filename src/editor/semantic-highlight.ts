@@ -1,0 +1,42 @@
+/**
+ * CodeMirror decorations for the grammar-driven colours in `editor/highlight.ts`.
+ * The colours themselves are the global `.tosh-*` classes in `index.css`, shared with the
+ * block previews in the help dialog and the custom-block list.
+ */
+import { Decoration, DecorationSet, EditorView, ViewPlugin, ViewUpdate } from "@codemirror/view"
+import { RangeSetBuilder } from "@codemirror/state"
+import { customPatterns, highlightLine } from "./highlight"
+import { defsField, setDefs } from "./defs-state"
+
+function decorate(view: EditorView): DecorationSet {
+  const spans = []
+  const defs = view.state.field(defsField)
+  const custom = customPatterns(defs)
+  for (let n = 1; n <= view.state.doc.lines; n++) {
+    const line = view.state.doc.line(n)
+    spans.push(...highlightLine(line.text, defs, line.from, custom))
+  }
+  spans.sort((a, b) => a.from - b.from)
+  const b = new RangeSetBuilder<Decoration>()
+  let last = 0
+  for (const s of spans) {
+    if (s.from < last) continue
+    b.add(s.from, s.to, Decoration.mark({ class: s.cls }))
+    last = s.to
+  }
+  return b.finish()
+}
+
+export function semanticHighlight() {
+  const plugin = ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet
+      constructor(view: EditorView) { this.decorations = decorate(view) }
+      update(u: ViewUpdate) {
+        if (u.docChanged || u.transactions.some(tr => tr.effects.some(e => e.is(setDefs)))) this.decorations = decorate(u.view)
+      }
+    },
+    { decorations: v => v.decorations },
+  )
+  return [defsField, plugin]
+}

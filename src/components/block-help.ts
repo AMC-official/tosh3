@@ -1,0 +1,175 @@
+/** One-line explanations for every block pattern in the grammar, keyed by its template. */
+export const BLOCK_HELP: Record<string, string> = {
+  // events
+  "when flag clicked": "Hat: runs when the green flag is pressed.",
+  "when space key pressed": "Hat: runs when that key is pressed.",
+  "when this sprite clicked": "Hat: runs when this sprite is clicked.",
+  "when backdrop switches to 'hello'": "Hat: runs when the stage switches to that backdrop.",
+  "when loudness > 10": "Hat: runs when a sensor passes the threshold.",
+  "when I receive 'hello'": "Hat: runs when that broadcast message is sent.",
+  "broadcast 'hello'": "Sends a message to every sprite, then carries on.",
+  "broadcast 'hello' and wait": "Sends a message and waits for its scripts to finish.",
+
+  // motion
+  "move 10 steps": "Moves forward along the current direction.",
+  "turn cw 10 degrees": "Rotates clockwise.",
+  "turn ccw 10 degrees": "Rotates counter-clockwise.",
+  "point in direction 10": "Sets the direction (90 = right, -90 = left, 0 = up).",
+  "point towards 'hello'": "Turns to face a sprite or the mouse pointer.",
+  "go to x: 10 y: 10": "Jumps straight to a position on the stage.",
+  "go to 'hello'": "Jumps to a sprite or the mouse pointer.",
+  "glide 10 secs to x: 10 y: 10": "Slides to a position over that many seconds.",
+  "change x by 10": "Moves horizontally by that many pixels.",
+  "set x to 10": "Sets the x position.",
+  "change y by 10": "Moves vertically by that many pixels.",
+  "set y to 10": "Sets the y position.",
+  "set rotation style left-right": "How the sprite turns: all around, left-right or don't rotate.",
+  "if on edge, bounce": "Turns around when it touches the edge of the stage.",
+  "x position": "Reporter: the current x position.",
+  "y position": "Reporter: the current y position.",
+  "direction": "Reporter: the current direction.",
+
+  // looks
+  "say 'hello' for 10 secs": "Shows a speech bubble for a while, then clears it.",
+  "say 'hello'": "Shows a speech bubble until something replaces it.",
+  "think 'hello' for 10 secs": "Shows a thought bubble for a while, then clears it.",
+  "think 'hello'": "Shows a thought bubble until something replaces it.",
+  "show": "Makes the sprite visible.",
+  "hide": "Hides the sprite.",
+  "switch costume to 'hello'": "Changes the costume by name or number.",
+  "next costume": "Moves on to the next costume.",
+  "next backdrop": "Switches the stage to the next backdrop.",
+  "switch backdrop to 'hello'": "Changes the stage backdrop.",
+  "switch backdrop to 'hello' and wait": "Changes the backdrop and waits for its scripts.",
+  "change color effect by 10": "Changes a graphic effect (color, fisheye, whirl…).",
+  "set color effect to 10": "Sets a graphic effect to a value.",
+  "clear graphic effects": "Resets every graphic effect.",
+  "change size by 10": "Grows or shrinks the sprite by a percentage.",
+  "set size to 10 %": "Sets the sprite size in percent.",
+  "go to front": "Brings the sprite in front of the others.",
+  "go back 10 layers": "Sends the sprite backwards in the layer order.",
+  "costume #": "Reporter: the current costume number.",
+  "size": "Reporter: the current size in percent.",
+  "backdrop name": "Reporter: the stage's backdrop name.",
+  "backdrop #": "Reporter: the stage's backdrop number.",
+
+  // sound
+  "play sound 'hello'": "Starts a sound without waiting.",
+  "play sound 'hello' until done": "Plays a sound and waits for it to finish.",
+  "stop all sounds": "Stops every playing sound.",
+  "play drum 10 for 10 beats": "Plays a drum for a number of beats.",
+  "rest for 10 beats": "Silence for a number of beats.",
+  "play note 10 for 10 beats": "Plays a MIDI note for a number of beats.",
+  "set instrument to 10": "Chooses the instrument used by notes.",
+  "change volume by 10": "Changes this sprite's volume.",
+  "set volume to 10 %": "Sets this sprite's volume.",
+  "change tempo by 10": "Changes the tempo.",
+  "set tempo to 10 bpm": "Sets the tempo in beats per minute.",
+  "volume": "Reporter: the current volume.",
+  "tempo": "Reporter: the current tempo.",
+
+  // pen
+  "clear": "Erases everything drawn with the pen.",
+  "stamp": "Draws a copy of the current costume on the stage.",
+  "pen down": "Starts drawing a line as the sprite moves.",
+  "pen up": "Stops drawing.",
+  "set pen color to red": "Sets the pen colour.",
+  "change pen hue by 10": "Changes the pen hue.",
+  "set pen hue to 10": "Sets the pen hue.",
+  "change pen shade by 10": "Changes the pen shade.",
+  "set pen shade to 10": "Sets the pen shade.",
+  "change pen size by 10": "Changes the pen width.",
+  "set pen size to 10": "Sets the pen width.",
+
+  // control
+  "when I start as a clone": "Hat: runs inside a freshly created clone.",
+  "repeat 10": "C-block: runs the body that many times. Close it with end.",
+  "if <> then": "C-block: runs the body when the condition is true. Close it with end.",
+  "forever": "C-block: repeats the body until the project is stopped. Close it with end.",
+  "repeat until <>": "C-block: repeats the body until the condition becomes true.",
+  "wait 10 secs": "Pauses this script for that many seconds.",
+  "wait until <>": "Pauses this script until the condition is true.",
+  "stop all": "Stops every script in the project.",
+  "create clone of 'hello'": "Makes a clone of a sprite (or of this sprite).",
+  "delete this clone": "Removes the clone that is running this script.",
+
+  // sensing
+  "touching 'hello'?": "True while this sprite touches another sprite, the edge or the mouse pointer.",
+  "touching color red?": "True while the sprite overlaps that colour on the stage.",
+  "color red is touching red?": "True when a colour on this sprite touches another colour.",
+  "distance to 'hello'": "Distance in pixels to a sprite or the mouse pointer.",
+  "answer": "Reporter: the last answer typed into ask … and wait.",
+  "key space pressed?": "True while that key is held down.",
+  "mouse down?": "True while the mouse button is down.",
+  "mouse x": "Reporter: the mouse pointer's x on the stage.",
+  "mouse y": "Reporter: the mouse pointer's y on the stage.",
+  "loudness": "Reporter: microphone loudness (0–100).",
+  "video motion on Stage": "Reporter: how much motion the camera sees.",
+  "timer": "Reporter: seconds since the timer was reset or the project started.",
+  "current year": "Reporter: part of the current date or time.",
+  "days since 2000": "Reporter: days since 1 January 2000.",
+  "username": "Reporter: the Scratch username (empty here).",
+  "ask 'hello' and wait": "Shows a prompt under the stage and waits for an answer.",
+  "turn video off": "Turns the camera on or off.",
+  "set video transparency to 10 %": "How visible the camera image is on the stage.",
+  "reset timer": "Restarts the timer at 0.",
+
+  // operators (the grammar's infix forms are listed in EXPRESSION_HELP)
+  "join 'hello' 'hello'": "Joins two values into one text (join 'a' 'b' → 'ab').",
+  "not <>": "True when the condition is false.",
+  "round 10": "Rounds a number to the nearest whole number.",
+  "pick random 10 to 10": "A random whole number between the two limits.",
+  "length of 'hello'": "Reporter: the number of characters in the text.",
+  "letter 10 of 'hello'": "Reporter: one character at that position (1 = first).",
+
+  // variables
+  "set @var to 'hello'": "Sets a variable to a value.",
+  "change @var by 10": "Adds to a variable's value.",
+  "show variable @var": "Shows a variable monitor on the stage.",
+  "hide variable @var": "Hides a variable monitor.",
+
+  // lists
+  "add 'hello' to @list": "Adds an item to the end of a list.",
+  "delete last of @list": "Removes an item by position.",
+  "insert 'hello' at last of @list": "Inserts an item at a position.",
+  "replace item last of @list with 'hello'": "Replaces the item at a position.",
+  "show list @list": "Shows a list monitor on the stage.",
+  "hide list @list": "Hides a list monitor.",
+  "item last of @list": "Reporter: the item at a position.",
+  "length of @list": "Reporter: the number of items in the list.",
+}
+
+/** Infix/operator expressions that the grammar builds but that have no literal-first rule. */
+export const EXPRESSION_HELP: { syntax: string; desc: string }[] = [
+  { syntax: "1 + 2", desc: "Adds two values." },
+  { syntax: "1 - 2", desc: "Subtracts the second value from the first." },
+  { syntax: "1 * 2", desc: "Multiplies two values." },
+  { syntax: "1 / 2", desc: "Divides the first value by the second." },
+  { syntax: "1 mod 2", desc: "Remainder after division." },
+  { syntax: "1 < 2", desc: "True when the first value is smaller." },
+  { syntax: "1 > 2", desc: "True when the first value is larger." },
+  { syntax: "1 = 2", desc: "True when both values are equal (text is compared too)." },
+  { syntax: "<> and <>", desc: "True only when both conditions are true." },
+  { syntax: "<> or <>", desc: "True when either condition is true." },
+]
+
+/** Custom blocks are discovered from the code, so they are not grammar patterns. */
+export const CUSTOM_HELP: { syntax: string; desc: string }[] = [
+  { syntax: "define wiggle (steps)", desc: "Starts a custom block. The following lines are its body, closed with end." },
+  { syntax: "wiggle 10", desc: "Calls a custom block; arguments go where its (parameters) were." },
+]
+
+/** Short note shown under each category heading. */
+export const CATEGORY_NOTE: Record<string, string> = {
+  events: "Hats: the scripts that start when something happens.",
+  motion: "Move, turn and position the sprite.",
+  looks: "Costumes, bubbles, size, layers and graphic effects.",
+  sound: "Play sounds, notes and drums.",
+  control: "Loops, waits, clones and stopping. C-blocks close with end.",
+  sensing: "Ask questions and read input, time and the mouse.",
+  operators: "Maths, text and true/false conditions.",
+  variable: "Values that belong to one sprite or to the whole project.",
+  list: "Ordered collections of values.",
+  pen: "Draw lines and stamps on the stage.",
+  custom: "Your own blocks, defined with define and closed with end.",
+}

@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+html, body, #root { height: 100%; }
+/* the app manages its own scrolling panes; never let the page pan behind the mobile keyboard */
+body { overflow: hidden; overscroll-behavior: none; }
+/* dark mode = a `dark` class on <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-surface: #ffffff; /* cards, panels, inputs */
+}
+
+:root {
+  color-scheme: light;
+  /* syntax colours (see src/editor/semantic-highlight.ts) */
+  --tosh-motion: #3373cc; --tosh-looks: #774dcb; --tosh-sound: #bd42bd; --tosh-pen: #0b8e69;
+  --tosh-events: #b8860b; --tosh-control: #cf8b17; --tosh-sensing: #2e8eb8; --tosh-variable: #db6e00;
+  --tosh-list: #d94d11; --tosh-operators: #389438; --tosh-custom: #c0357f;
+  --tosh-string: #c41a16; --tosh-number: #1d4ed8; --tosh-comment: #9ca3af;
+}
+
+/* Tailwind v4 reads its palette from CSS variables, so re-mapping them re-themes every utility. */
+.dark {
+  color-scheme: dark;
+  --color-surface: #1c1c24;
+  --color-neutral-50: #15151b;
+  --color-neutral-100: #20202a;
+  --color-neutral-200: #2c2c37;
+  --color-neutral-300: #3b3b48;
+  --color-neutral-400: #6b6b7a;
+  --color-neutral-500: #9a9aa8;
+  --color-neutral-600: #b6b6c2;
+  --color-neutral-700: #d0d0da;
+  --color-neutral-800: #e4e4ec;
+  --color-neutral-900: #f4f4f8;
+  --color-violet-50: #2a2250;
+  --color-violet-100: #372c66;
+  --color-violet-700: #c4b5fd;
+  --color-blue-50: #14274a;
+  --color-red-50: #3b1b20;
+  --color-red-700: #fca5a5;
+  --color-orange-600: #fb923c;
+  --color-orange-700: #fdba74;
+  --color-pink-700: #f9a8d4;
+
+  --tosh-motion: #6ea2ff; --tosh-looks: #a78bfa; --tosh-sound: #e879f9; --tosh-pen: #34d3a5;
+  --tosh-events: #f5c242; --tosh-control: #f5a623; --tosh-sensing: #5ac8e8; --tosh-variable: #fb923c;
+  --tosh-list: #fb7f4d; --tosh-operators: #6fd36f; --tosh-custom: #f472b6;
+  --tosh-string: #ff8a80; --tosh-number: #7aa7ff; --tosh-comment: #6b7280;
+}
+
+body {
+  background: var(--color-neutral-50);
+  color: var(--color-neutral-900);
+}
+
+/* native form controls follow the theme (base layer, so utility classes still win) */
+@layer base {
+  .dark input, .dark select, .dark textarea {
+    background-color: var(--color-surface);
+    color: var(--color-neutral-900);
+    border-color: var(--color-neutral-300);
+  }
+}
+
+/* syntax colours: one definition shared by the CodeMirror editor and every block preview */
+.tosh-motion { color: var(--tosh-motion); }
+.tosh-looks { color: var(--tosh-looks); }
+.tosh-sound { color: var(--tosh-sound); }
+.tosh-pen { color: var(--tosh-pen); }
+.tosh-events { color: var(--tosh-events); }
+.tosh-control { color: var(--tosh-control); }
+.tosh-sensing { color: var(--tosh-sensing); }
+.tosh-variable { color: var(--tosh-variable); }
+.tosh-list { color: var(--tosh-list); }
+.tosh-custom { color: var(--tosh-custom); }
+.tosh-operators { color: var(--tosh-operators); }
+.tosh-string { color: var(--tosh-string); }
+.tosh-number { color: var(--tosh-number); }
+.tosh-comment { color: var(--tosh-comment); font-style: italic; }
+.tosh-error { text-decoration: underline wavy #ef4444; }
+
+/* colour picker sliders */
+.hsb-slider { -webkit-appearance: none; appearance: none; height: 14px; border-radius: 9999px; border: 1px solid var(--color-neutral-300); outline: none; cursor: pointer; }
+.hsb-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #7c3aed; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.hsb-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #7c3aed; box-shadow: 0 1px 3px rgba(0,0,0,.35); }

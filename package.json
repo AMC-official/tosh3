@@ -1,0 +1,44 @@
+{
+  "name": "tosh3",
+  "version": "0.6.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node scripts/copy-scratch-assets.mjs",
+    "predev": "node scripts/copy-scratch-assets.mjs",
+    "grammar": "nearleyc src/lang/tosh.ne -o src/lang/tosh.js",
+    "dev": "npm run grammar && vite",
+    "build": "npm run grammar && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "^6.18.0",
+    "@codemirror/commands": "^6.7.0",
+    "@codemirror/language": "^6.10.0",
+    "@codemirror/state": "^6.4.0",
+    "@codemirror/view": "^6.34.0",
+    "codemirror": "^6.0.1",
+    "jszip": "^3.10.1",
+    "moo": "^0.5.2",
+    "nearley": "^2.20.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "scratch-audio": "latest",
+    "scratch-render": "latest",
+    "scratch-svg-renderer": "latest",
+    "scratch-storage": "latest",
+    "scratch-vm": "latest"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/moo": "^0.5.9",
+    "@types/nearley": "^2.11.5",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "esbuild": "^0.21.5",
+    "@vitejs/plugin-react": "^4.3.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0"
+  }
+}

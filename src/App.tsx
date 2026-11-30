@@ -1,0 +1,284 @@
+import { useEffect, useMemo, useRef, useState } from "react"
+import Editor from "./components/Editor"
+import Player, { PlayerHandle } from "./components/Player"
+import Toolbar from "./components/Toolbar"
+import DataPanel from "./components/DataPanel"
+import SpriteInfo from "./components/SpriteInfo"
+import SpriteSelector from "./components/SpriteSelector"
+import CostumesTab from "./components/CostumesTab"
+import SoundsTab from "./components/SoundsTab"
+import { Icon, type IconName } from "./components/Icons"
+import { buildSb3 } from "./compiler/sb3"
+import { scanDefines } from "./lang/defs"
+import { EXAMPLES, defaultProject, makeSprite, type SpriteKind } from "./project/examples"
+import { costumeFromFile, importSb3, importSprite3, sniffProject } from "./project/import"
+import { newId, uniqueName, type Costume, type Project, type Sound, type Target } from "./project/model"
+
+type Tab = "code" | "costumes" | "sounds"
+/** Which panel is open as a full-screen sheet on phones (always null on desktop). */
+type Pane = "stage" | "data" | null
+
+export default function App() {
+  const [project, setProject] = useState<Project>(defaultProject)
+  const [selId, setSelId] = useState(() => project.targets[1].id)
+  const [tab, setTab] = useState<Tab>("code")
+  const [pane, setPane] = useState<Pane>(null)
+  const [rev, setRev] = useState(0) // bumped when code is changed from outside the editor
+  const [dark, setDark] = useState(() => {
+    try { const v = localStorage.getItem("tosh3-theme"); if (v) return v === "dark" } catch { /* storage blocked */ }
+    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false
+  })
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark)
+    try { localStorage.setItem("tosh3-theme", dark ? "dark" : "light") } catch { /* ignore */ }
+  }, [dark])
+  // Track the visual viewport so the layout shrinks above the on-screen keyboard on phones
+  // (100dvh does not account for the keyboard in iOS Safari).
+  useEffect(() => {
+    const vv = window.visualViewport
+    const apply = () => document.documentElement.style.setProperty("--app-h", `${Math.round(vv?.height ?? window.innerHeight)}px`)
+    apply()
+    vv?.addEventListener("resize", apply)
+    window.addEventListener("resize", apply)
+    window.addEventListener("orientationchange", apply)
+    return () => {
+      vv?.removeEventListener("resize", apply)
+      window.removeEventListener("resize", apply)
+      window.removeEventListener("orientationchange", apply)
+    }
+  }, [])
+  useEffect(() => {
+    if (!pane) return
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setPane(null) }
+    window.addEventListener("keydown", k)
+    return () => window.removeEventListener("keydown", k)
+  }, [pane])
+
+  const player = useRef<PlayerHandle>(null)
+  const projectRef = useRef(project)
+  projectRef.current = project
+
+  const target = project.targets.find(t => t.id === selId) ?? project.targets[0]
+  const edit = (id: string, fn: (t: Target) => Target) =>
+    setProject(p => ({ ...p, targets: p.targets.map(t => (t.id === id ? fn(t) : t)) }))
+
+  const defs = useMemo(
+    () => ({
+      vars: [...project.globalVars, ...(target.isStage ? [] : target.vars)],
+      lists: [...project.globalLists, ...(target.isStage ? [] : target.lists)],
+      custom: scanDefines(target.code),
+    }),
+    [project.globalVars, project.globalLists, target.vars, target.lists, target.code, target.isStage],
+  )
+
+  // ---- running
+  const run = async () => {
+    player.current?.event("Run: compiling the project…")
+    const t0 = performance.now()
+    const r = await buildSb3(projectRef.current)
+    if (!r.ok) return player.current?.error(r.error)
+    player.current?.event(`Run: compiled in ${Math.round(performance.now() - t0)} ms (${r.buffer.byteLength} bytes), loading the stage`)
+    player.current?.run(r.buffer)
+  }
+  /** Show sprites on the stage without running (tolerates code that doesn't parse yet). */
+  const showStage = async () => {
+    const r = await buildSb3(projectRef.current, { preview: true })
+    if (r.ok) player.current?.load(r.buffer)
+  }
+  const download = async () => {
+    const r = await buildSb3(projectRef.current)
+    if (!r.ok) return player.current?.error(r.error)
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(new Blob([r.buffer], { type: "application/x.scratch.sb3" }))
+    a.download = "project.sb3"
+    a.click()
+    URL.revokeObjectURL(a.href)
+    player.current?.event(`Saved project.sb3 (${r.buffer.byteLength} bytes)`)
+  }
+
+  // Reload the stage for structural changes only (sprites, costumes, starting costume).
+  // Position, size, direction, visibility and the name are patched into the live VM by patchTarget.
+  const previewKey = project.targets
+    .map(t => [t.id, t.current ?? 0, t.costumes.map(c => c.name + c.dataUrl.length + c.cx + c.cy).join(",")].join(":"))
+    .join("|")
+  const showStageRef = useRef(showStage)
+  showStageRef.current = showStage
+  useEffect(() => {
+    const t = setTimeout(() => showStageRef.current(), 350)
+    return () => clearTimeout(t)
+  }, [previewKey])
+
+  // ---- open a Scratch project (.sb3 directly; .sb2 / .sb are converted by the stage's VM first)
+  const openProject = async (file: File) => {
+    if (!window.confirm(`Open “${file.name}”? This replaces the current project.`)) return
+    try {
+      let buf = await file.arrayBuffer()
+      if ((await sniffProject(buf)) === "legacy") {
+        player.current?.info(`Converting ${file.name} (Scratch 2 / 1 format)…`)
+        buf = await player.current!.convert(buf)
+      }
+      const { project: next, notes } = await importSb3(buf)
+      setProject(next)
+      setSelId((next.targets.find(t => !t.isStage) ?? next.targets[0]).id)
+      setRev(r => r + 1)
+      setTab("code")
+      player.current?.info(`Opened ${file.name}: ${next.targets.length - 1} sprite(s).`)
+      notes.forEach(n => player.current?.info(n))
+    } catch (e: any) {
+      player.current?.error(`Could not open ${file.name}: ${e?.message ?? e}`)
+    }
+  }
+
+  // ---- code
+  const setCode = (text: string) => target.code !== text && edit(target.id, t => ({ ...t, code: text }))
+  const replaceCode = (code: string) => { edit(target.id, t => ({ ...t, code })); setRev(r => r + 1) }
+  const example = (name: string) => {
+    const ex = EXAMPLES[name]
+    setProject(p => ({ ...p, globalVars: [...p.globalVars, ...(ex.vars ?? []).filter(v => !p.globalVars.includes(v) && !target.vars.includes(v))] }))
+    replaceCode(ex.code)
+    setTab("code")
+  }
+
+  // ---- variables, lists, custom blocks
+  const addName = (kind: "var" | "list", name: string, scope: "global" | "local") => {
+    if (scope === "global" || target.isStage)
+      setProject(p => (kind === "var" ? { ...p, globalVars: [...p.globalVars, name] } : { ...p, globalLists: [...p.globalLists, name] }))
+    else edit(target.id, t => (kind === "var" ? { ...t, vars: [...t.vars, name] } : { ...t, lists: [...t.lists, name] }))
+  }
+  const removeName = (kind: "var" | "list", name: string, scope: "global" | "local") => {
+    if (scope === "global")
+      setProject(p => (kind === "var" ? { ...p, globalVars: p.globalVars.filter(n => n !== name) } : { ...p, globalLists: p.globalLists.filter(n => n !== name) }))
+    else edit(target.id, t => (kind === "var" ? { ...t, vars: t.vars.filter(n => n !== name) } : { ...t, lists: t.lists.filter(n => n !== name) }))
+  }
+  const newBlock = (header: string) => {
+    replaceCode(target.code.replace(/\s*$/, target.code.trim() ? "\n\n" : "") + `define ${header}\n  \nend\n`)
+    setTab("code")
+  }
+
+  // ---- sprites
+  const spriteNames = () => projectRef.current.targets.map(t => t.name)
+  const pushSprite = (s: Target, goTo: Tab = "code") => {
+    setProject(p => ({ ...p, targets: [...p.targets, s] }))
+    setSelId(s.id)
+    setTab(goTo)
+  }
+  const addSprite = (kind: SpriteKind) => {
+    const taken = spriteNames()
+    const s = makeSprite(kind, uniqueName(kind === "Empty (paint)" ? "Sprite" : kind, taken), ((taken.length * 70) % 300) - 120)
+    pushSprite(s, kind === "Empty (paint)" ? "costumes" : "code")
+  }
+  const uploadSprite = async (file: File) => {
+    try {
+      if (/\.sprite3$/i.test(file.name)) {
+        const { target: t, notes } = await importSprite3(file, spriteNames())
+        pushSprite(t)
+        notes.forEach(n => player.current?.info(n))
+      } else {
+        const c = await costumeFromFile(file, [])
+        const t = makeSprite("Empty (paint)", uniqueName(c.name, spriteNames()), 0)
+        pushSprite({ ...t, id: newId(), costumes: [c] })
+      }
+    } catch (e: any) {
+      player.current?.error(`Could not import "${file.name}": ${e?.message ?? e}`)
+    }
+  }
+  const deleteSprite = (id: string) => {
+    setProject(p => ({ ...p, targets: p.targets.filter(t => t.id !== id) }))
+    if (id === selId) setSelId(project.targets[0].id)
+  }
+  const patchTarget = (patch: Partial<Target>) => {
+    edit(target.id, t => ({ ...t, ...patch }))
+    if (!target.isStage) player.current?.patch(target.name, patch) // live on the running VM
+  }
+  const pickSprite = (id: string) => { setSelId(id); setPane(null) }
+
+  const tabBtn = (t: Tab, label: string, icon: IconName) => (
+    <button
+      onClick={() => setTab(t)}
+      className={`flex shrink-0 items-center gap-2 px-3 py-2 text-sm sm:px-4 ${tab === t ? "border-b-2 border-violet-600 font-semibold text-violet-700" : "text-neutral-600 hover:bg-neutral-100"}`}
+    ><Icon name={icon} className="h-4 w-4" /><span className="whitespace-nowrap">{label}</span></button>
+  )
+
+  /** Header shown only when a panel is a full-screen sheet on a phone. */
+  const sheetBar = (title: string) => (
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-surface px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:hidden">
+      <span className="text-sm font-semibold">{title}</span>
+      <button onClick={() => setPane(null)} aria-label="Close panel" title="Close" className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800">
+        <Icon name="close" className="h-5 w-5" />
+      </button>
+    </div>
+  )
+
+  const navBtn = (id: "code" | "stage" | "data", label: string, icon: IconName) => {
+    const active = id === "code" ? pane === null : pane === id
+    return (
+      <button
+        onClick={() => setPane(id === "code" ? null : id)}
+        aria-current={active ? "page" : undefined}
+        aria-label={id === "code" ? "Editor" : id === "stage" ? "Stage and sprites" : "Variables and blocks"}
+        className={`flex flex-1 flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium ${active ? "text-violet-700" : "text-neutral-500 hover:text-neutral-800"}`}
+      ><Icon name={icon} className="h-5 w-5" />{label}</button>
+    )
+  }
+
+  return (
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-neutral-50" style={{ height: "var(--app-h, 100dvh)" }}>
+      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} />
+      <div className="flex min-h-0 flex-1">
+        <aside
+          className={pane === "data"
+            ? "fixed inset-0 z-30 flex flex-col overflow-auto overscroll-contain bg-surface lg:static lg:z-auto lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-neutral-200"
+            : "hidden lg:block lg:w-64 lg:shrink-0 lg:overflow-auto lg:border-r lg:border-neutral-200 lg:bg-surface"}
+        >
+          {sheetBar("Variables & blocks")}
+          <div className="pb-20 lg:pb-0">
+            <DataPanel
+              isStage={target.isStage}
+              globalVars={project.globalVars} localVars={target.vars}
+              globalLists={project.globalLists} localLists={target.lists}
+              custom={defs.custom}
+              onAdd={addName} onRemove={removeName} onNewBlock={newBlock}
+            />
+          </div>
+        </aside>
+        <main className="flex min-w-0 flex-1 flex-col border-neutral-200 bg-surface pb-[calc(3.25rem+env(safe-area-inset-bottom))] lg:border-r lg:pb-0">
+          <div className="flex overflow-x-auto border-b border-neutral-200">
+            {tabBtn("code", `Code — ${target.name}`, "code")}
+            {tabBtn("costumes", target.isStage ? "Backdrops" : "Sprite editor", "brush")}
+            {tabBtn("sounds", "Sounds", "speaker")}
+          </div>
+          <div className="min-h-0 flex-1">
+            <div className={tab === "code" ? "h-full" : "hidden"}>
+              <Editor doc={target.code} docKey={`${target.id}:${rev}`} defs={defs} dark={dark} onChange={setCode} />
+            </div>
+            {tab === "costumes" && (
+              <CostumesTab key={target.id} target={target} onCostumes={(costumes: Costume[]) => edit(target.id, t => ({ ...t, costumes }))} />
+            )}
+            {tab === "sounds" && (
+              <SoundsTab key={target.id} sounds={target.sounds} onChange={(sounds: Sound[]) => edit(target.id, t => ({ ...t, sounds }))} />
+            )}
+          </div>
+        </main>
+        <aside
+          className={pane === "stage"
+            ? "fixed inset-0 z-30 flex flex-col overflow-auto overscroll-contain bg-neutral-50 lg:static lg:z-auto lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3"
+            : "hidden lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:p-3"}
+        >
+          {sheetBar("Stage & sprites")}
+          <div className="p-3 pb-20 lg:p-0 lg:pb-0">
+            <Player ref={player} onReady={showStage} onRun={run} middle={<SpriteInfo target={target} onPatch={patchTarget} />} />
+            <SpriteSelector
+              targets={project.targets} selected={target.id}
+              onSelect={pickSprite} onAdd={addSprite} onUpload={uploadSprite} onDelete={deleteSprite}
+            />
+          </div>
+        </aside>
+      </div>
+      <nav aria-label="Panels" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+        {navBtn("code", "Code", "code")}
+        {navBtn("stage", "Stage", "playTri")}
+        {navBtn("data", "Variables", "group")}
+      </nav>
+    </div>
+  )
+}

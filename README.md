@@ -1,0 +1,124 @@
+# Tosh3
+
+> **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
+> still produce bugs — keep backups of anything you care about and expect things to change.
+
+Tosh3 is a text-to-Scratch IDE: you write Scratch programs as text, and Tosh3 compiles them into a real
+`.sb3` project and runs it on the Scratch VM in a sandboxed stage.
+
+- **Text language** — Scratch blocks written as words (`when flag clicked`, `move 10 steps`, `repeat 10 … end`),
+  parsed with a Nearley grammar and highlighted semantically from the same grammar.
+- **Real Scratch output** — the compiler builds a valid `.sb3` you can download and open in Scratch.
+- **Live stage** — edits to sprite properties (position, size, direction, visibility, name) are patched into the
+  running VM without reloading the project; structural changes (sprites, costumes) reload it.
+- **Paint editors** — vector and bitmap costume editors with a hand tool, pinch-zoom and two-finger pan.
+- **Engine console** — script events, live state changes, `say`/`think` output, warnings and errors, with filters.
+- **Help** — `?` in the toolbar: About, a quick guide, and a searchable reference of every block the grammar accepts.
+
+## Requirements
+
+- Node.js 18 or newer (npm 9+).
+- A WebGL-capable browser for the stage.
+- No API keys, accounts or environment variables.
+
+## Install
+
+```bash
+npm install
+```
+
+`postinstall` runs `scripts/copy-scratch-assets.mjs`, which copies the Scratch VM/render/storage/SVG bundles into
+`public/vendor/` and the storage worker chunks into `public/chunks/`. These files are already present in this
+archive; the script keeps them in sync after dependency changes.
+
+## Develop
+
+```bash
+npm run dev
+```
+
+This regenerates the parser (`npm run grammar`) and starts Vite on **http://localhost:3000**. The dev server binds
+to `0.0.0.0`, so it is also reachable from a phone on the same network (use your computer's LAN address, e.g.
+`http://192.168.1.20:3000`).
+
+## Build
+
+```bash
+npm run build   # grammar + tsc --noEmit + vite build -> dist/
+npm run preview # serve the built dist/
+```
+
+`dist/` is static output; serve it from any web server (it expects to live at the site root).
+
+Other scripts:
+
+| Script | What it does |
+| --- | --- |
+| `npm run grammar` | Rebuilds `src/lang/tosh.js` from `src/lang/tosh.ne`. |
+| `npm run postinstall` | Re-copies the Scratch bundles into `public/`. |
+
+## Using the IDE
+
+- **Toolbar** — open a Scratch project (`.sb3`; `.sb2`/`.sb` are converted by the VM first), save as `.sb3`,
+  toggle dark mode, load an example into the current sprite, and open Help.
+- **Left panel** — global/local variable and list names, and the sprite's custom-block signatures.
+- **Editor tabs** — Code, Sprite editor (costumes) and Sounds, per sprite or the stage.
+- **Right panel** — stage with flag/pause/stop, sprite properties, the engine console and the sprite list.
+- **Blocks are lines** — hats start a script, `end` closes it, indentation is cosmetic. `define wiggle (steps) … end`
+  declares a custom block; call it with `wiggle 10`.
+
+## Mobile
+
+The layout switches to a single-pane app under 1024px wide:
+
+- **Bottom bar** — Code / Stage / Variables. Stage and Variables open as full-screen sheets; the bar stays above
+  them, so you can switch panes without closing anything.
+- **Stage sheet** — the stage, sprite properties (including the 180° turn and mirror buttons), the console and the
+  sprite list. The stage scales to the available width.
+- **Sprite editor** — two sections: **Costumes** (a grid to add, select, reorder, duplicate, delete) and
+  **Edit costume** (the paint editor with the full height). Tap a costume to edit it; use the section buttons to go
+  back to the grid.
+- **Keyboard** — the app follows the visual viewport, so the line you are typing on stays visible above the
+  on-screen keyboard. Syntax errors appear in the red status bar directly above the bottom bar.
+
+### Paint canvas gestures
+
+- **Pinch** with two fingers to zoom, anchored between your fingers (25–200% bitmap, 50–400% vector).
+- **Two-finger drag** to pan without changing zoom.
+- **Hand tool** (hand icon in the tool row) to grab and drag the canvas with one finger, a mouse or a pen.
+- **`−` / `+` buttons** in the bottom-right zoom around the centre of the visible area.
+
+## Project layout
+
+```
+index.html                 app entry
+src/
+  App.tsx                  layout, project state, mobile shell
+  components/              editor, stage player, sprite panel, paint editors, help
+  compiler/                Tosh AST -> sb3
+  editor/                  CodeMirror setup, syntax highlight, gestures hook
+  lang/                    grammar, lexer, parser, formatting, block metadata
+  project/                 project model, asset handling, .sb3 import/export
+public/
+  sandbox/                 stage iframe (scratch-vm + scratch-render)
+  vendor/                  Scratch bundles copied from node_modules
+  chunks/                  scratch-storage worker chunks
+scripts/copy-scratch-assets.mjs
+```
+
+## Credits and lineage
+
+Tosh3 is based on the original **Tosh2** text-to-Scratch project — the idea of writing Scratch scripts as plain
+words and compiling them to a real project. This version was rebuilt from scratch and deliberately drops the
+outdated dependencies the original carried, such as **Phosphorus**: the stage runs on the official
+`scratch-vm` + `scratch-render` stack, with CodeMirror, Nearley and Moo for the editor and parser.
+
+It is a work in progress, so treat it as alpha: see the warning at the top.
+
+## Notes and known issues
+
+- The Scratch audio bundle is not built in this environment, so `public/vendor/scratch-audio.js` may be missing and
+  the stage logs a harmless 404 for it; Tosh3 falls back to a built-in audio engine.
+- The stage runs in a sandboxed iframe. If it misses its startup watchdog it retries with `allow-same-origin`
+  (visible as an info line in the console); this is expected.
+- `dist/` is a snapshot of the last verified build — run `npm run build` after changing source.
