@@ -49,8 +49,8 @@ const PRESETS: Preset[] = [
       { id: "left", label: "←", key: "ArrowLeft", col: "1", row: 2 },
       { id: "right", label: "→", key: "ArrowRight", col: "3", row: 2 },
       { id: "down", label: "↓", key: "ArrowDown", col: "2", row: 3 },
-      { id: "space", label: "Space", key: " ", col: "1 / -1", row: 4 },
-      { id: "enter", label: "Enter", key: "Enter", col: "1 / -1", row: 5 },
+      { id: "space", label: "Space", key: " ", col: "1 / 3", row: 4 },
+      { id: "enter", label: "Enter", key: "Enter", col: "3 / -1", row: 4 },
     ],
   },
   {
@@ -91,8 +91,8 @@ const BAR = "flex items-center gap-1.5 rounded-t-xl border-b border-white/15 bg-
 const CLOSE = "rounded p-0.5 text-white/70 hover:bg-white/15 hover:text-white"
 const TINY = "rounded px-1.5 py-0.5 text-[10px] font-medium"
 
-function KeyButton({ def, sink, editing, selected, onSelect, tall }: {
-  def: KeyDef; sink: KeySink; editing: boolean; selected: boolean; onSelect(id: string): void; tall?: boolean
+function KeyButton({ def, sink, editing, selected, onSelect }: {
+  def: KeyDef; sink: KeySink; editing: boolean; selected: boolean; onSelect(id: string): void
 }) {
   const [down, setDown] = useState(false)
   const press = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -117,7 +117,7 @@ function KeyButton({ def, sink, editing, selected, onSelect, tall }: {
       data-key-id={def.id}
       onPointerDown={press} onPointerUp={release} onPointerCancel={release}
       onContextMenu={e => e.preventDefault()}
-      className={`touch-none rounded-md border text-sm font-semibold transition-colors ${tall ? "h-10" : "h-9"} ${editing
+      className={`w-full touch-none rounded-md border text-sm font-semibold transition-colors h-9 ${editing
         ? `border-dashed border-white/40 ${selected ? "bg-violet-500/60" : "bg-white/5 hover:bg-white/15"}`
         : `border-white/15 ${down ? "bg-white/40" : "bg-white/10 hover:bg-white/20"}`}`}
     >{def.label}</button>
@@ -216,8 +216,8 @@ export function VirtualKeyboard({ onKey, onClose }: { onKey: KeySink; onClose():
       {preset.id === "row" ? (
         <div className="flex flex-wrap gap-1 p-1.5">
           {keys.map(k => (
-            <div key={k.id} className="min-w-[2.4rem] flex-1">
-              <div className="w-full"><KeyButton def={k} sink={sink} editing={editing} selected={selected === k.id} onSelect={pick} /></div>
+            <div key={k.id} className="min-w-[2.75rem] flex-1">
+              <KeyButton def={k} sink={sink} editing={editing} selected={selected === k.id} onSelect={pick} />
             </div>
           ))}
         </div>
@@ -225,7 +225,7 @@ export function VirtualKeyboard({ onKey, onClose }: { onKey: KeySink; onClose():
         <div className="grid gap-1 p-1.5" style={{ gridTemplateColumns: `repeat(${preset.cols}, minmax(0, 1fr))` }}>
           {keys.map(k => (
             <div key={k.id} style={{ gridColumn: k.col ?? (k.span ? `span ${k.span}` : undefined), gridRow: k.row }}>
-              <KeyButton def={k} sink={sink} editing={editing} selected={selected === k.id} onSelect={pick} tall={preset.id === "dpad"} />
+              <KeyButton def={k} sink={sink} editing={editing} selected={selected === k.id} onSelect={pick} />
             </div>
           ))}
         </div>
