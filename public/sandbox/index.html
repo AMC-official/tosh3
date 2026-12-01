@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <style>
-      html, body { margin: 0; background: #fff; overflow: hidden; }
-      /* the parent sizes this iframe; the canvas keeps its 4:3 picture while it scales down */
-      #stage { display: block; width: 100%; height: auto; max-width: 480px; }
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      /* the parent sizes this iframe; sandbox-main.js fits the 480x360 canvas inside it (letterboxed) */
+      body { display: grid; place-items: center; }
+      #stage { display: block; background: #fff; }
     </style>
   </head>
   <body>

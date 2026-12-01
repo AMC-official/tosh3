@@ -23,6 +23,7 @@ export default function App() {
   const [selId, setSelId] = useState(() => project.targets[1].id)
   const [tab, setTab] = useState<Tab>("code")
   const [pane, setPane] = useState<Pane>(null)
+  const [stageFs, setStageFs] = useState(false) // the stage is fullscreen, so the phone sheet must sit above the bottom bar
   const [rev, setRev] = useState(0) // bumped when code is changed from outside the editor
   const [dark, setDark] = useState(() => {
     try { const v = localStorage.getItem("tosh3-theme"); if (v) return v === "dark" } catch { /* storage blocked */ }
@@ -261,12 +262,12 @@ export default function App() {
         </main>
         <aside
           className={pane === "stage"
-            ? "fixed inset-0 z-30 flex flex-col overflow-auto overscroll-contain bg-neutral-50 lg:static lg:z-auto lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3"
+            ? `fixed inset-0 ${stageFs ? "z-50" : "z-30"} flex flex-col overflow-auto overscroll-contain bg-neutral-50 lg:static lg:z-auto lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3`
             : "hidden lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:p-3"}
         >
           {sheetBar("Stage & sprites")}
           <div className="p-3 pb-20 lg:p-0 lg:pb-0">
-            <Player ref={player} onReady={showStage} onRun={run} middle={<SpriteInfo target={target} onPatch={patchTarget} />} />
+            <Player ref={player} onReady={showStage} onRun={run} onFullscreen={setStageFs} middle={<SpriteInfo target={target} onPatch={patchTarget} />} />
             <SpriteSelector
               targets={project.targets} selected={target.id}
               onSelect={pickSprite} onAdd={addSprite} onUpload={uploadSprite} onDelete={deleteSprite}
@@ -274,7 +275,7 @@ export default function App() {
           </div>
         </aside>
       </div>
-      <nav aria-label="Panels" className="fixed inset-x-0 bottom-0 z-40 flex border-t border-neutral-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Panels" className={`fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden ${stageFs ? "hidden" : "flex"}`}>
         {navBtn("code", "Code", "code")}
         {navBtn("stage", "Stage", "playTri")}
         {navBtn("data", "Variables", "group")}

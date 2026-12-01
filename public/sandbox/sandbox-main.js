@@ -125,6 +125,16 @@
 
   status("WebGL ok")
   var canvas = document.getElementById("stage")
+  // Keep the 4:3 picture whole whatever size the parent gives this frame: the stage is 373x280
+  // in the phone sheet and the whole screen in fullscreen, so scale to fit and letterbox.
+  function fitStage() {
+    var s = Math.min(window.innerWidth / 480, window.innerHeight / 360)
+    if (!(s > 0)) return
+    canvas.style.width = Math.round(480 * s) + "px"
+    canvas.style.height = Math.round(360 * s) + "px"
+  }
+  fitStage()
+  window.addEventListener("resize", fitStage)
   var vm = new VM()
   vm.attachStorage(new Storage())
   var audio = null

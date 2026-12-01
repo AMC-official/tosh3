@@ -1,6 +1,7 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react"
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react"
 import type { FromSandbox, LogLevel, SpritePatch, ToSandbox } from "../sandbox/protocol"
 import { FlagGlyph, Icon, PauseGlyph, PlayGlyph, StopGlyph } from "./Icons"
+import { VirtualJoystick, VirtualKeyboard } from "./StageOverlays"
 
 export interface PlayerHandle {
   run(buffer: ArrayBuffer): void
@@ -25,6 +26,8 @@ interface Props {
   onRun(): void
   /** rendered between the stage and the console */
   middle?: ReactNode
+  /** the stage took over the screen (the phone sheet has to move above the bottom bar) */
+  onFullscreen?(full: boolean): void
 }
 
 const EDITABLE = "input, textarea, select, .cm-editor, [contenteditable=true]"
@@ -57,7 +60,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "issues", label: "issues" },
 ]
 
-const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle }, ref) => {
+const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFullscreen }, ref) => {
   const frame = useRef<HTMLIFrameElement>(null)
   const [logs, setLogs] = useState<TimedLog[]>([])
   const [filter, setFilter] = useState<Filter>("all")
@@ -83,6 +86,8 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle }, ref)
   const convId = useRef(0)
 
   const post = (m: ToSandbox) => frame.current?.contentWindow?.postMessage(m, "*")
+  /** Key press from an on-screen control, delivered to the project like a real key. */
+  const sendKey = useCallback((key: string, isDown: boolean) => post({ type: "key", key, isDown }), [])
   const send = (m: ToSandbox) => {
     if (!isReady.current && m.type === "load") pending.current = m // deliver once the stage has booted
     else post(m)
@@ -175,6 +180,38 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle }, ref)
     setQuestion(null)
   }
 
+  // ---- fullscreen: the Fullscreen API where it exists (desktop, Android), a fixed overlay where it does not (iOS Safari)
+  const box = useRef<HTMLDivElement>(null)
+  const [nativeFs, setNativeFs] = useState(false)
+  const [cssFs, setCssFs] = useState(false)
+  const [showKeys, setShowKeys] = useState(false)
+  const [showPad, setShowPad] = useState(false)
+  const full = nativeFs || cssFs
+  useEffect(() => { onFullscreen?.(full) }, [full, onFullscreen])
+
+  useEffect(() => {
+    const sync = () => setNativeFs(!!document.fullscreenElement)
+    document.addEventListener("fullscreenchange", sync)
+    sync()
+    return () => document.removeEventListener("fullscreenchange", sync)
+  }, [])
+
+  // the CSS fallback has no Escape handling of its own
+  useEffect(() => {
+    if (!cssFs) return
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setCssFs(false) }
+    window.addEventListener("keydown", esc)
+    return () => window.removeEventListener("keydown", esc)
+  }, [cssFs])
+
+  const toggleFull = async () => {
+    if (nativeFs) { await document.exitFullscreen?.().catch(() => { }); return }
+    if (cssFs) { setCssFs(false); return }
+    const el = box.current
+    if (!el?.requestFullscreen) { setCssFs(true); return }
+    try { await el.requestFullscreen() } catch { setCssFs(true) }
+  }
+
   const shown = logs.filter(l => matches(l, filter) && (!query.trim() || `${l.sprite ?? ""} ${l.text}`.toLowerCase().includes(query.trim().toLowerCase())))
   const count = (f: Filter) => logs.reduce((n, l) => n + (matches(l, f) ? 1 : 0), 0)
   const copy = async () => {
@@ -189,31 +226,57 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle }, ref)
   const state = stageError ? "Stage failed" : !booted ? `Starting stage… (${boot})` : paused ? "Paused" : running ? "Running" : "Stage ready"
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between rounded-t-lg border border-b-0 border-neutral-300 bg-surface px-2 py-1">
-        <span className={`text-xs ${stageError ? "font-medium text-red-600" : "text-neutral-500"}`}>{state}</span>
-        <div className="flex items-center gap-1">
+      <div
+        ref={box}
+        className={full ? `flex min-h-0 flex-col bg-black ${cssFs ? "fixed inset-0 z-[60]" : ""}` : "flex flex-col gap-2"}
+      >
+      <div className={`flex items-center justify-between gap-2 border border-b-0 border-neutral-300 bg-surface px-2 py-1 ${full ? "border-x-0 border-t-0" : "rounded-t-lg"}`}>
+        <span className={`min-w-0 truncate text-xs ${stageError ? "font-medium text-red-600" : "text-neutral-500"}`}>{state}</span>
+        <div className="flex shrink-0 items-center gap-1">
           <button className={ctl} title="Green flag" onClick={onRun}><FlagGlyph className="h-5 w-5" color={running ? "#1BB51D" : "#FF9340"} /></button>
           <button className={ctl} title={paused ? "Resume" : "Pause"} onClick={togglePause}>
             {paused ? <PlayGlyph className="h-5 w-5" /> : <PauseGlyph className="h-5 w-5" />}
           </button>
           <button className={ctl} title="Stop" onClick={stop}><StopGlyph className="h-5 w-5" /></button>
+          <span className="mx-0.5 h-5 w-px bg-neutral-200" aria-hidden="true" />
+          <button
+            className={`${ctl} lg:hidden ${showKeys ? "bg-violet-100 text-violet-700" : ""}`}
+            title={showKeys ? "Hide the on-screen keys" : "On-screen keys (for game testing)"}
+            aria-label="On-screen keys" aria-pressed={showKeys} onClick={() => setShowKeys(v => !v)}
+          ><Icon name="keyboard" className="h-5 w-5" /></button>
+          <button
+            className={`${ctl} lg:hidden ${showPad ? "bg-violet-100 text-violet-700" : ""}`}
+            title={showPad ? "Hide the virtual joystick" : "Virtual joystick (for game testing)"}
+            aria-label="Virtual joystick" aria-pressed={showPad} onClick={() => setShowPad(v => !v)}
+          ><Icon name="gamepad" className="h-5 w-5" /></button>
+          <button
+            className={ctl} title={full ? "Exit fullscreen" : "Fullscreen"}
+            aria-label={full ? "Exit fullscreen" : "Fullscreen"} aria-pressed={full} onClick={toggleFull}
+          ><Icon name={full ? "compress" : "expand"} className="h-5 w-5" /></button>
         </div>
       </div>
-      {stageError && (
+      {stageError && !full && (
         <div className="-mt-2 rounded-b border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
           {stageError}{" "}
           <a className="underline" href="/sandbox/index.html" target="_blank" rel="noreferrer">Open the stage page</a> to see its own error output.
         </div>
       )}
-      <iframe
-        key={relaxed ? "relaxed" : "strict"}
-        ref={frame}
-        title="stage"
-        sandbox={relaxed ? "allow-scripts allow-same-origin" : "allow-scripts"}
-        allow="autoplay"
-        src={`/sandbox/index.html?v=${BUILD}`}
-        className={`-mt-2 aspect-[4/3] h-auto w-full max-w-[480px] border border-neutral-300 bg-surface shadow-sm ${stageError ? "rounded" : "rounded-b-lg"}`}
-      />
+      <div className={`relative ${full ? "flex min-h-0 flex-1 items-center justify-center overflow-hidden" : ""}`}>
+        <iframe
+          key={relaxed ? "relaxed" : "strict"}
+          ref={frame}
+          title="stage"
+          sandbox={relaxed ? "allow-scripts allow-same-origin" : "allow-scripts"}
+          allow="autoplay"
+          src={`/sandbox/index.html?v=${BUILD}`}
+          className={full
+            ? "h-full w-full border-0 bg-black"
+            : `-mt-2 aspect-[4/3] h-auto w-full max-w-[480px] border border-neutral-300 bg-surface shadow-sm ${stageError ? "rounded" : "rounded-b-lg"}`}
+        />
+        {showKeys && <VirtualKeyboard onKey={sendKey} onClose={() => setShowKeys(false)} />}
+        {showPad && <VirtualJoystick onKey={sendKey} onClose={() => setShowPad(false)} />}
+      </div>
+      </div>
       {middle}
       {question !== null && (
         <form onSubmit={submit} className="flex gap-2 rounded border border-blue-300 bg-blue-50 p-2">
