@@ -1,5 +1,7 @@
 # Tosh3
 
+> **v0.1 alpha** — the first public release. Earlier internal builds were buggy and are not published.
+>
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.
 

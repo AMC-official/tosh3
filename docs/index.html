@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tosh3 — Text-to-Scratch IDE</title>
+<style>
+  :root {
+    --bg: #1e1b29;
+    --panel: #2a2638;
+    --accent: #7c3aed;
+    --accent2: #a78bfa;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --border: #3f3a50;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  a { color: var(--accent2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 1.25rem; }
+  header {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(30,27,41,0.92);
+    backdrop-filter: blur(8px);
+  }
+  .nav { display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-weight: 800; font-size: 1.25rem; color: var(--text); }
+  .logo span { color: var(--accent2); }
+  nav a { margin-left: 1.25rem; color: var(--muted); font-size: 0.95rem; }
+  nav a:hover { color: var(--text); }
+  .hero {
+    padding: 4rem 0 3rem;
+    text-align: center;
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: #3b3350;
+    color: var(--accent2);
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+  h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 1rem; }
+  .hero p { color: var(--muted); max-width: 640px; margin: 0 auto 2rem; font-size: 1.1rem; }
+  .cta { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-block;
+    padding: 0.7rem 1.4rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn-primary:hover { background: #6d28d9; text-decoration: none; }
+  .btn-secondary { background: var(--panel); color: var(--text); }
+  .btn-secondary:hover { background: #35304a; text-decoration: none; }
+  section { padding: 3rem 0; }
+  h2 { font-size: 1.6rem; margin: 0 0 1rem; }
+  .grid { display: grid; gap: 1.25rem; }
+  .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    padding: 1.25rem;
+  }
+  .card h3 { margin-top: 0; }
+  .card p { color: var(--muted); font-size: 0.95rem; }
+  .shot { width: 100%; border-radius: 0.5rem; border: 1px solid var(--border); }
+  .shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+  .downloads { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+  @media (max-width: 640px) {
+    .hero { padding: 2.5rem 0 2rem; }
+    .nav { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    nav a { margin-left: 0; font-size: 0.85rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="container nav">
+    <div class="logo">tosh<span>3</span></div>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#screenshots">Screenshots</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="container hero">
+    <div class="badge">v0.1 alpha · Open Source</div>
+    <h1>Text‑to‑Scratch, rebuilt</h1>
+    <p>Write Scratch programs as plain text. Tosh3 compiles them into real <code>.sb3</code> projects,
+       runs them on the official Scratch VM, and lets you edit costumes with a mobile‑friendly paint editor.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#download">Download</a>
+      <a class="btn btn-secondary" href="#screenshots">See screenshots</a>
+    </div>
+  </div>
+
+  <section id="features" class="container">
+    <h2>Features</h2>
+    <div class="grid grid-3">
+      <div class="card">
+        <h3>Plain‑text Scratch</h3>
+        <p>Blocks written as words, parsed with Nearley, highlighted from the same grammar.</p>
+      </div>
+      <div class="card">
+        <h3>Live stage</h3>
+        <p>Sprite properties patch into the running VM without reloading the project.</p>
+      </div>
+      <div class="card">
+        <h3>Paint editors</h3>
+        <p>Vector and bitmap costume editors with pinch‑zoom, two‑finger pan and a hand tool.</p>
+      </div>
+      <div class="card">
+        <h3>Engine console</h3>
+        <p>Script events, state changes, say/think output, warnings and errors with filters.</p>
+      </div>
+      <div class="card">
+        <h3>Help & reference</h3>
+        <p>Searchable block reference plus an About section and quick guide.</p>
+      </div>
+      <div class="card">
+        <h3>Mobile‑first</h3>
+        <p>Bottom‑nav sheets, full‑height costume editor, keyboard‑aware typing.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots" class="container">
+    <h2>Screenshots</h2>
+    <div class="shots">
+      <img class="shot" src="assets/tosh3-mobile-hand-tool.png" alt="Hand tool selected on mobile">
+      <img class="shot" src="assets/tosh3-mobile-pinch.png" alt="Pinch zoom result">
+      <img class="shot" src="assets/tosh3-mobile-costumes-manage.png" alt="Costume management grid">
+    </div>
+  </section>
+
+  <section id="download" class="container">
+    <h2>Download</h2>
+        <p><strong>v0.1</strong> — the first public alpha. Earlier internal builds were buggy and are not published.</p>
+    <div class="downloads">
+      <a class="btn btn-primary" href="downloads/tosh3-v0.1.zip">tosh3-v0.1.zip (5 MB, source)</a>
+      <a class="btn btn-secondary" href="downloads/tosh3-v0.1-full.zip">tosh3-v0.1-full.zip (7 MB, with dist + screenshots)</a>
+    </div>
+    <p style="margin-top:1rem; color: var(--muted); font-size:0.9rem;">
+      Requirements: Node 18+, npm 9+. No API keys needed.
+    </p>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    Based on the original <strong>Tosh2</strong> text‑to‑Scratch project. Rebuilt without outdated dependencies
+    such as Phosphorus; runs on <code>scratch-vm</code> + <code>scratch-render</code>.<br>
+    Alpha software — expect rough edges.
+  </div>
+</footer>
+</body>
+</html>
