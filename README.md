@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/badge/release-v0.2%20alpha-purple)](https://github.com/)
 [![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
-[![License](https://img.shields.io/badge/license-Unlicensed-lightgrey)](#)
+[![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
 > **v0.2 alpha** — adds the fullscreen stage and on-screen game controls. Earlier internal builds were buggy and are not published.
 >
