@@ -173,6 +173,8 @@ class Decompiler {
     if (kind === "N") return this.noteInput(b, name)
     if (kind === "C") return this.colorInput(b, name)
     if (kind.startsWith("FU:")) return this.fieldUpper(b, kind.slice(3))
+    // key hats store the key upper-cased ("UP ARROW"); the source spells it lower case
+    if (kind === "F:KEY_OPTION") return this.fieldVal(b, kind.slice(2)).toLowerCase()
     if (kind.startsWith("F:")) return this.fieldVal(b, kind.slice(2))
     if (kind === "b") return this.boolInput(b, name)
     return this.valueInput(b, name, kind === "n" ? "n" : "s")

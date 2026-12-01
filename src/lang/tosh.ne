@@ -281,14 +281,25 @@ m_effect -> "color" {% id %}
           | "ghost" {% id %}
           | "_" {% literal("") %}
 
-m_key -> "space" {% id %}
-       | "up" __ "arrow" {% literal("up arrow") %}
+m_key -> "up" __ "arrow" {% literal("up arrow") %}
        | "down" __ "arrow" {% literal("down arrow") %}
        | "right" __ "arrow" {% literal("right arrow") %}
        | "left" __ "arrow" {% literal("left arrow") %}
-       | "any" {% id %}
-       | [a-z0-9] {% id %}
+       | keyToken {% id %}
        | "_" {% literal("") %}
+
+# Any single token is a key: letters, digits, space, any and punctuation. Spoken names such as
+# semicolon or question are turned into their character by the compiler's KEY_WORDS table, so
+# `when semicolon key pressed` and `when ; key pressed` mean the same hat.
+keyToken -> %symbol {% id %}
+          | %iden {% id %}
+          | %number {% id %}
+          | %langle {% id %}
+          | %rangle {% id %}
+          | %lparen {% id %}
+          | %rparen {% id %}
+          | %lsquare {% id %}
+          | %rsquare {% id %}
 
 m_list -> ListName {% id %}
         | "_" {% literal("") %}

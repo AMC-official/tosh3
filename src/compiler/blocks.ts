@@ -152,7 +152,7 @@ export const HATS: Record<string, HatSpec> = {
   whenGreenFlag: { op: "event_whenflagclicked", args: [] },
   whenClicked: { op: "event_whenthisspriteclicked", args: [] },
   whenCloned: { op: "control_start_as_clone", args: [] },
-  whenKeyPressed: { op: "event_whenkeypressed", args: [["KEY", "F:KEY"]] },
+  whenKeyPressed: { op: "event_whenkeypressed", args: [["KEY_OPTION", "F:KEY_OPTION"]] },
   whenSceneStarts: { op: "event_whenbackdropswitchesto", args: [["BACKDROP", "F:BACKDROP"]] },
   whenSensorGreaterThan: { op: "event_whengreaterthan", args: [["WHENGREATERTHANMENU", "FU:WHENGREATERTHANMENU"], ["VALUE", "n"]] },
   whenIReceive: { op: "event_whenbroadcastreceived", args: [["BROADCAST_OPTION", "BCF"]] },

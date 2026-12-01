@@ -1,6 +1,7 @@
 import type { Arg, Block, Script } from "../lang/ast"
 import { paramsOf, procCode, type DefPart } from "../lang/defs"
 import { DATA, HATS, NAMED_COLORS, OPS } from "./blocks"
+import { keyOf } from "../lang/keys"
 
 type Json = Record<string, any>
 const isBlock = (v: unknown): v is Block => Array.isArray(v) && typeof v[0] === "string"
@@ -95,6 +96,9 @@ class Builder {
       blk.inputs[name] = isBlock(v) ? [3, this.block(v, id), [9, "#000000"]] : [1, [9, colorOf(v)]]
     } else if (kind.startsWith("FU:")) {
       blk.fields[kind.slice(3)] = [val(v).toUpperCase().replace(/ /g, ""), null]
+    } else if (kind.startsWith("F:KEY_OPTION")) {
+      // key hats store the Scratch key name, not the word you typed
+      blk.fields[kind.slice(2)] = [keyOf(val(v)), null]
     } else if (kind.startsWith("F:")) {
       blk.fields[kind.slice(2)] = [val(v), null]
     } else {
@@ -160,7 +164,7 @@ class Builder {
     } else if (sel === "keyPressed:") {
       blk.opcode = "sensing_keypressed"
       const menu = this.id()
-      this.blocks[menu] = shadowBlock("sensing_keyoptions", id, { KEY_OPTION: [val(args[0]) || "space", null] })
+      this.blocks[menu] = shadowBlock("sensing_keyoptions", id, { KEY_OPTION: [keyOf(val(args[0])) || "space", null] })
       blk.inputs.KEY_OPTION = [1, menu]
     } else if (sel === "stopScripts") {
       const opt = val(args[0]) || "all"
