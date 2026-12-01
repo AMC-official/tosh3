@@ -1,5 +1,9 @@
 # Tosh3
 
+[![Release](https://img.shields.io/badge/release-v0.2%20alpha-purple)](https://github.com/)
+[![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
+[![License](https://img.shields.io/badge/license-Unlicensed-lightgrey)](#)
+
 > **v0.2 alpha** — adds the fullscreen stage and on-screen game controls. Earlier internal builds were buggy and are not published.
 >
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
@@ -102,6 +106,16 @@ The layout switches to a single-pane app under 1024px wide:
 - **Two-finger drag** to pan without changing zoom.
 - **Hand tool** (hand icon in the tool row) to grab and drag the canvas with one finger, a mouse or a pen.
 - **`−` / `+` buttons** in the bottom-right zoom around the centre of the visible area.
+
+## Screenshots
+
+### Desktop
+
+![Tosh3 on desktop — three-column IDE with code editor, stage, sprite properties and console](docs/assets/tosh3-desktop.png)
+
+### Mobile
+
+![Tosh3 on mobile — single-pane code view with bottom navigation bar](docs/assets/tosh3-mobile-code.png)
 
 ## Project layout
 
