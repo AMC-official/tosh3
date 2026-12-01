@@ -87,8 +87,12 @@ The layout switches to a single-pane app under 1024px wide:
 
 - **Fullscreen** — the corner button makes the stage fill the screen; press it again (or Escape) to come back.
 - **On-screen keys** — the keyboard button opens a draggable pad of inputs: `W A S D`, arrows, `Space`, `Enter`.
-  Pick a layout with **Grid**, **D-pad** or **Row**, and press the gear to edit: tap a key to change its label or the
-  key it sends (remap `W` to `z`, say). The layout and your remaps are remembered.
+  Pick a layout with **Grid**, **D-pad**, **Row** or **Sym** (punctuation and digits), and press the gear to edit: tap
+  a key to change its label or the key it sends (remap `W` to `z`, say). Scratch only reacts to single characters,
+  `Space`, `Enter` and the arrows — Shift, Tab and Escape never reach a project, so the editor refuses them. The
+  layout and your remaps are remembered.
+  Drag the corner grip to resize the pad, and tap the percentage in its title bar to cycle it from solid to fully
+  transparent (reopen it from the stage toolbar if you hide it completely).
 - **Joystick** — the gamepad button opens a draggable thumbstick that sends arrow keys while you hold it, diagonals
   included.
 
