@@ -1,6 +1,6 @@
 # Tosh3
 
-> **v0.1 alpha** — the first public release. Earlier internal builds were buggy and are not published.
+> **v0.2 alpha** — adds the fullscreen stage and on-screen game controls. Earlier internal builds were buggy and are not published.
 >
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.
@@ -82,6 +82,15 @@ The layout switches to a single-pane app under 1024px wide:
   back to the grid.
 - **Keyboard** — the app follows the visual viewport, so the line you are typing on stays visible above the
   on-screen keyboard. Syntax errors appear in the red status bar directly above the bottom bar.
+
+### Testing games
+
+- **Fullscreen** — the corner button makes the stage fill the screen; press it again (or Escape) to come back.
+- **On-screen keys** — the keyboard button opens a draggable pad of inputs: `W A S D`, arrows, `Space`, `Enter`.
+  Pick a layout with **Grid**, **D-pad** or **Row**, and press the gear to edit: tap a key to change its label or the
+  key it sends (remap `W` to `z`, say). The layout and your remaps are remembered.
+- **Joystick** — the gamepad button opens a draggable thumbstick that sends arrow keys while you hold it, diagonals
+  included.
 
 ### Paint canvas gestures
 
