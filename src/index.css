@@ -80,6 +80,10 @@ body {
 .tosh-comment { color: var(--tosh-comment); font-style: italic; }
 .tosh-error { text-decoration: underline wavy #ef4444; }
 
+/* autocomplete: options are rendered with the classes above, so hide their plain label */
+.cm-tooltip-autocomplete li.tosh-completion .cm-completionLabel { display: none; }
+.cm-tosh-suggestion { font-family: ui-monospace, monospace; }
+
 /* colour picker sliders */
 .hsb-slider { -webkit-appearance: none; appearance: none; height: 14px; border-radius: 9999px; border: 1px solid var(--color-neutral-300); outline: none; cursor: pointer; }
 .hsb-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid #7c3aed; box-shadow: 0 1px 3px rgba(0,0,0,.35); }

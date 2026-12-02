@@ -144,6 +144,15 @@ outdated dependencies the original carried, such as **Phosphorus**: the stage ru
 
 It is a work in progress, so treat it as alpha: see the warning at the top.
 
+## License
+
+Tosh3 is released under the **GNU Affero General Public License v3.0** (AGPL-3.0-only). The full text is in
+[LICENSE](LICENSE).
+
+You may use, study, change and share Tosh3. If you distribute a modified version, or run one on a server for
+others to use, the AGPL requires you to offer the complete corresponding source under the same license and to
+keep the copyright and license notices in place. It comes with no warranty.
+
 ## Notes and known issues
 
 - The Scratch audio bundle is not built in this environment, so `public/vendor/scratch-audio.js` may be missing and
