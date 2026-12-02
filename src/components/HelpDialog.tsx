@@ -129,6 +129,18 @@ export default function HelpDialog({ onClose }: { onClose(): void }) {
                 <p>Tosh3 is a text-based editor for Scratch 3.0 projects. You type the scripts of each sprite, the editor compiles them to a real <code className="rounded bg-neutral-100 px-1">.sb3</code> project, and the official Scratch VM runs it on the stage on the right.</p>
               </section>
               <section>
+                <h3 className="mb-1 text-sm font-semibold">Getting started</h3>
+                <ul className="list-disc space-y-1 pl-5">
+                  <li><b>Pick a sprite</b> — click one in the strip under the stage; the Code tab shows its scripts, and <b>Code / Sprite editor / Sounds</b> switch what you are editing. The left panel holds its variables, lists and custom blocks, or the ones shared by every sprite.</li>
+                  <li><b>Type the scripts</b> — one block per line, a hat first, <code className="rounded bg-neutral-100 px-1">end</code> for every loop or <code className="rounded bg-neutral-100 px-1">if</code>. The <b>Syntax guide</b> tab documents the whole language.</li>
+                  <li><b>Run it</b> — the green flag compiles and starts the project, pause stops stepping, stop clears every thread. The line under the stage says loading, ready, running or paused.</li>
+                  <li><b>Sprite properties</b> — name, x/y, show/hide, size and direction update the live stage as you change them; the 180° button flips the heading and Mirror switches to the left-right rotation style.</li>
+                  <li><b>Console</b> — engine events, say/think output and errors, filterable by engine / output / issues, with search, copy and auto-scroll.</li>
+                  <li><b>Save and open</b> — <b>Save .sb3</b> downloads the project; <b>Open</b> loads <code className="rounded bg-neutral-100 px-1">.sb3</code> and converts <code className="rounded bg-neutral-100 px-1">.sb2</code>/<code className="rounded bg-neutral-100 px-1">.sb</code> through the VM. The moon/sun button switches the theme.</li>
+                  <li><b>On a phone</b> — the bottom bar switches Code / Stage / Variables, and the stage sheet has fullscreen, on-screen keys and a joystick for testing games.</li>
+                </ul>
+              </section>
+              <section>
                 <h3 className="mb-1 text-sm font-semibold">How it works</h3>
                 <ul className="list-disc space-y-1 pl-5">
                   <li>The code is parsed by a Nearley grammar with a Moo lexer, so errors are reported as data, never as a crash.</li>
@@ -139,7 +151,7 @@ export default function HelpDialog({ onClose }: { onClose(): void }) {
               </section>
               <section>
                 <h3 className="mb-1 text-sm font-semibold">Version</h3>
-                <p className="text-neutral-600">Tosh3 0.6 — Scratch 3.0 only. Projects you save open on scratch.mit.edu (File → Load from your computer).</p>
+                <p className="text-neutral-600">Tosh3 0.3 alpha — Scratch 3.0 only. Projects you save open on scratch.mit.edu (File → Load from your computer).</p>
               </section>
             </div>
           )}
