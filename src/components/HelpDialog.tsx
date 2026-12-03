@@ -151,7 +151,7 @@ export default function HelpDialog({ onClose }: { onClose(): void }) {
               </section>
               <section>
                 <h3 className="mb-1 text-sm font-semibold">Version</h3>
-                <p className="text-neutral-600">Tosh3 0.3 alpha — Scratch 3.0 only. Projects you save open on scratch.mit.edu (File → Load from your computer).</p>
+                <p className="text-neutral-600">Tosh3 0.4.0 alpha — Scratch 3.0 only. Projects you save open on scratch.mit.edu (File → Load from your computer).</p>
               </section>
             </div>
           )}

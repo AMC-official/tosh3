@@ -19,7 +19,9 @@ function swatch(hex: string): string {
   const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255)
   const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
   const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-  return `background-color:${hex};color:${luminance > 0.45 ? "#101014" : "#ffffff"};border-radius:2px`
+  // 0.179 is where black and white text reach the same contrast against the swatch, so this
+  // picks the more readable of the two (mid colours like #e5484d fail AA with white).
+  return `background-color:${hex};color:${luminance > 0.179 ? "#101014" : "#ffffff"};border-radius:2px`
 }
 
 function decorate(view: EditorView): DecorationSet {

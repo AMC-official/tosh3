@@ -1,10 +1,10 @@
 # Tosh3
 
-[![Release](https://img.shields.io/badge/release-v0.3%20alpha-purple)](https://github.com/AMC-official/tosh3)
+[![Release](https://img.shields.io/badge/release-v0.4.0%20alpha-purple)](https://github.com/AMC-official/tosh3/releases)
 [![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-> **v0.3 alpha** — adds block suggestions that follow the words you are typing and colour themselves like the editor. Earlier internal builds were buggy and are not published.
+> **v0.4.0 alpha** — colour literals such as `#e5484d` are now painted in their own colour in the editor, so you can see the pen colour before you run the project. Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
 >
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.
