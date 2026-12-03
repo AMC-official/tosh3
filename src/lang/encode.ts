@@ -1,7 +1,9 @@
 /**
- * AST -> Tosh text, using the grammar's own `encode` functions (the same idea as Tosh2's reverse.js).
+ * AST -> Tosh text, using the grammar's own `encode` functions.
  * For a value and a nonterminal, try each rule: its postprocessor's `encode` says how the value would be split
  * into the rule's symbols (or `false` if the rule can't have produced it); recurse; first success wins.
+ * `encode` is the inverse of a rule's `decode`, so the output is valid Tosh3 source that parses back
+ * to the same AST.
  */
 import { indentDepth } from "./format"
 import type { Block, Script } from "./ast"

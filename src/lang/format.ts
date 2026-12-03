@@ -1,7 +1,8 @@
 /**
  * Block-structure helpers shared by the indenter and the parser wrapper.
- * (Tosh2's format.js was the SB2 project model, not indentation, so this is
- * new code: it encodes the `end`-terminated block structure.)
+ * Tosh3 nests with explicit `end` / `else` lines, so block depth is a running
+ * count over the lines rather than something stored in the AST: an opener adds
+ * one level, `end` removes one, and `else` swaps one body for the next.
  */
 
 const COMMENT = /^((?:[^"'/]|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/(?!\/))*)\/\/.*$/
