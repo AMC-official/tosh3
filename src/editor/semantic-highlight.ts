@@ -8,6 +8,20 @@ import { RangeSetBuilder } from "@codemirror/state"
 import { customPatterns, highlightLine } from "./highlight"
 import { defsField, setDefs } from "./defs-state"
 
+/**
+ * Inline style that paints a colour literal in its own colour, with readable text on top.
+ * Deliberately no padding: the mark must not change the width of the line, or the caret
+ * positions CodeMirror measures would drift from the text.
+ */
+function swatch(hex: string): string {
+  const digits = hex.replace("#", "")
+  const full = digits.length === 3 ? digits.split("").map(c => c + c).join("") : digits
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16) / 255)
+  const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+  const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+  return `background-color:${hex};color:${luminance > 0.45 ? "#101014" : "#ffffff"};border-radius:2px`
+}
+
 function decorate(view: EditorView): DecorationSet {
   const spans = []
   const defs = view.state.field(defsField)
@@ -21,7 +35,7 @@ function decorate(view: EditorView): DecorationSet {
   let last = 0
   for (const s of spans) {
     if (s.from < last) continue
-    b.add(s.from, s.to, Decoration.mark({ class: s.cls }))
+    b.add(s.from, s.to, Decoration.mark({ class: s.cls, attributes: s.color ? { style: swatch(s.color) } : undefined }))
     last = s.to
   }
   return b.finish()

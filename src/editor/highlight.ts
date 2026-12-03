@@ -10,7 +10,8 @@ import type { CustomDef } from "../lang/defs"
 import lexer from "../lang/lexer.js"
 import { byFirst, type Item, type Pattern } from "../lang/grammar-info"
 
-export interface Span { from: number; to: number; cls: string }
+/** `color` is set on colour literals and carries the literal's own text (`#rgb` / `#rrggbb`). */
+export interface Span { from: number; to: number; cls: string; color?: string }
 export interface HighlightScope { vars: string[]; lists: string[]; custom: CustomDef[] }
 
 interface Tok { type: string; text: string; offset: number }
@@ -114,6 +115,10 @@ export function highlightLine(
     if ((INFIX.has(tk.text) && WORD.has(tk.type)) || ((tk.type === "langle" || tk.type === "rangle") && spaced))
       cls[t] = "tosh-operators"
   }
-  w.forEach((t, i) => cls[i] && out.push({ from: base + t.offset, to: base + t.offset + t.text.length, cls: cls[i]! }))
+  w.forEach((t, i) => {
+    if (!cls[i]) return
+    // colour literals carry their value so the editor can show the colour itself
+    out.push({ from: base + t.offset, to: base + t.offset + t.text.length, cls: cls[i]!, color: t.type === "color" ? t.text : undefined })
+  })
   return out
 }
