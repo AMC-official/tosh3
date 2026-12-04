@@ -30,7 +30,7 @@ Cargo.toml               tauri 2 + serde; lib crate-type is mobile-ready
 src/main.rs              desktop entry point
 src/lib.rs               shared run(), #[mobile_entry_point] for Android/iOS
 capabilities/default.json minimal core permissions (the app registers no commands)
-icons/                   generated from public/tosh-sheet.svg
+icons/                   generated from public/tosh3-logo.svg
 gen/                     generated Android project (gitignored)
 ```
 
@@ -155,11 +155,14 @@ the APK as an artifact. Desktop shells — including FreeBSD — are built local
 
 ## Icons
 
-`icons/` was generated from the wordmark with:
+`icons/` (desktop, Android and iOS) was generated from the square app logo with:
 
 ```bash
-npx @tauri-apps/cli@2 icon public/tosh-sheet.svg --fit contain
+npx @tauri-apps/cli@2 icon public/tosh3-logo.svg
 ```
 
-That leaves transparent padding because the source is a 448×96 wordmark. For a
-tighter icon, pass a square source image instead.
+`tauri android init` writes the stock Tauri icon into the generated project
+instead of `icons/android` (tauri#14050), so `.github/workflows/android.yml`
+copies `icons/android/` over `gen/android/app/src/main/res/` after init and
+fails the build if any mipmap differs. Run the same copy after a local
+`tauri android init`, or the APK you build locally carries the Tauri icon.

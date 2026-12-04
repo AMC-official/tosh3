@@ -202,7 +202,7 @@ export default function App() {
 
   /** Header shown only when a panel is a full-screen sheet on a phone. */
   const sheetBar = (title: string) => (
-    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-surface px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:hidden">
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-surface px-3 py-2 lg:hidden">
       <span className="text-sm font-semibold">{title}</span>
       <button onClick={() => setPane(null)} aria-label="Close panel" title="Close" className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800">
         <Icon name="close" className="h-5 w-5" />
@@ -227,7 +227,10 @@ export default function App() {
       className="flex h-[100dvh] flex-col overflow-hidden bg-neutral-50"
       // Keep the toolbar and the side panels below the phone's status bar and
       // beside a notch: the page draws edge-to-edge, so without these bars sit
-      // on top of the app (0 on desktop, where the insets do not exist).
+      // on top of the app (0 on desktop, where the insets do not exist). The
+      // full-screen phone sheets start at the same inset instead of padding
+      // their scroll area by it, so scrolled content can never paint over the
+      // status bar through a transparent strip.
       style={{
         height: "var(--app-h, 100dvh)",
         paddingTop: "var(--safe-top)",
@@ -239,7 +242,7 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         <aside
           className={pane === "data"
-            ? "fixed inset-0 z-30 flex flex-col overflow-auto overscroll-contain bg-surface pt-[var(--safe-top)] lg:static lg:z-auto lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-neutral-200 lg:pt-0"
+            ? "fixed inset-x-0 bottom-0 top-[var(--safe-top)] z-30 flex flex-col overflow-auto overscroll-contain bg-surface lg:static lg:z-auto lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-neutral-200"
             : "hidden lg:block lg:w-64 lg:shrink-0 lg:overflow-auto lg:border-r lg:border-neutral-200 lg:bg-surface"}
         >
           {sheetBar("Variables & blocks")}
@@ -273,7 +276,7 @@ export default function App() {
         </main>
         <aside
           className={pane === "stage"
-            ? `fixed inset-0 ${stageFs ? "z-50" : "z-30"} flex flex-col overflow-auto overscroll-contain bg-neutral-50 pt-[var(--safe-top)] lg:static lg:z-auto lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3 lg:pt-3`
+            ? `fixed inset-x-0 bottom-0 top-[var(--safe-top)] ${stageFs ? "z-50" : "z-30"} flex flex-col overflow-auto overscroll-contain bg-neutral-50 lg:static lg:z-auto lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3`
             : "hidden lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:p-3"}
         >
           {sheetBar("Stage & sprites")}
