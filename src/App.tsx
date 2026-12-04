@@ -223,12 +223,23 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-neutral-50" style={{ height: "var(--app-h, 100dvh)" }}>
+    <div
+      className="flex h-[100dvh] flex-col overflow-hidden bg-neutral-50"
+      // Keep the toolbar and the side panels below the phone's status bar and
+      // beside a notch: the page draws edge-to-edge, so without these bars sit
+      // on top of the app (0 on desktop, where the insets do not exist).
+      style={{
+        height: "var(--app-h, 100dvh)",
+        paddingTop: "var(--safe-top)",
+        paddingRight: "var(--safe-right)",
+        paddingLeft: "var(--safe-left)",
+      }}
+    >
       <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} />
       <div className="flex min-h-0 flex-1">
         <aside
           className={pane === "data"
-            ? "fixed inset-0 z-30 flex flex-col overflow-auto overscroll-contain bg-surface lg:static lg:z-auto lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-neutral-200"
+            ? "fixed inset-0 z-30 flex flex-col overflow-auto overscroll-contain bg-surface pt-[var(--safe-top)] lg:static lg:z-auto lg:block lg:w-64 lg:shrink-0 lg:border-r lg:border-neutral-200 lg:pt-0"
             : "hidden lg:block lg:w-64 lg:shrink-0 lg:overflow-auto lg:border-r lg:border-neutral-200 lg:bg-surface"}
         >
           {sheetBar("Variables & blocks")}
@@ -242,7 +253,7 @@ export default function App() {
             />
           </div>
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col border-neutral-200 bg-surface pb-[calc(3.25rem+env(safe-area-inset-bottom))] lg:border-r lg:pb-0">
+        <main className="flex min-w-0 flex-1 flex-col border-neutral-200 bg-surface pb-[calc(3.25rem+var(--safe-bottom))] lg:border-r lg:pb-0">
           <div className="flex overflow-x-auto border-b border-neutral-200">
             {tabBtn("code", `Code — ${target.name}`, "code")}
             {tabBtn("costumes", target.isStage ? "Backdrops" : "Sprite editor", "brush")}
@@ -262,7 +273,7 @@ export default function App() {
         </main>
         <aside
           className={pane === "stage"
-            ? `fixed inset-0 ${stageFs ? "z-50" : "z-30"} flex flex-col overflow-auto overscroll-contain bg-neutral-50 lg:static lg:z-auto lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3`
+            ? `fixed inset-0 ${stageFs ? "z-50" : "z-30"} flex flex-col overflow-auto overscroll-contain bg-neutral-50 pt-[var(--safe-top)] lg:static lg:z-auto lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3 lg:pt-3`
             : "hidden lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:p-3"}
         >
           {sheetBar("Stage & sprites")}
@@ -275,7 +286,7 @@ export default function App() {
           </div>
         </aside>
       </div>
-      <nav aria-label="Panels" className={`fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden ${stageFs ? "hidden" : "flex"}`}>
+      <nav aria-label="Panels" className={`fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-surface pb-[var(--safe-bottom)] lg:hidden ${stageFs ? "hidden" : "flex"}`}>
         {navBtn("code", "Code", "code")}
         {navBtn("stage", "Stage", "playTri")}
         {navBtn("data", "Variables", "group")}
