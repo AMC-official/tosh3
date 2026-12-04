@@ -66,11 +66,26 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # ubuntu-latest ships the Android SDK and cmdline-tools, so use them as-is.
+      # android-actions/setup-android@v3 is not used: its sdkmanager step installs
+      # the "tools" package, which cmdline-tools 16 dropped, so the action fails
+      # with "Failed to find package 'tools'" before the build starts.
+      - name: Locate Android SDK
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          test -d "$sdk"
+          if [ -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]; then
+            echo "$sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          fi
+          echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
 
       - name: Install NDK and platform
         run: |
+          set -euo pipefail
+          command -v sdkmanager
+          sdkmanager --version
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager --install "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0"
 
