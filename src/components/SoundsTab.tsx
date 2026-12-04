@@ -30,6 +30,20 @@ export default function SoundsTab({ sounds, onChange }: Props) {
     } catch { setMsg("Couldn't decode that audio.") }
   }
 
+  /** Why a recording could not start, in words you can act on. */
+  const refused = (e: unknown) => {
+    // A page that is not a secure context has no getUserMedia at all, which is
+    // the one web-only failure: recording needs HTTPS or localhost.
+    if (!navigator.mediaDevices?.getUserMedia)
+      return "Recording needs a secure page. Open tosh3 over HTTPS (or localhost), not plain HTTP."
+    const name = (e as { name?: string } | null)?.name
+    if (name === "NotAllowedError" || name === "SecurityError")
+      return "The microphone is blocked. Allow it when asked (Android: Settings then Apps then tosh3 then Permissions), then try again."
+    if (name === "NotFoundError" || name === "OverconstrainedError") return "This device has no microphone to record from."
+    if (name === "NotReadableError") return "Another app is using the microphone. Close it and try again."
+    return "Microphone unavailable or permission denied."
+  }
+
   const start = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -39,7 +53,7 @@ export default function SoundsTab({ sounds, onChange }: Props) {
       mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); add(new Blob(chunks, { type: mr.mimeType }), "recording") }
       mr.start()
       rec.current = mr; setSecs(0); setRecording(true); setMsg("")
-    } catch { setMsg("Microphone unavailable or permission denied.") }
+    } catch (e) { setMsg(refused(e)) }
   }
   const stop = () => { rec.current?.stop(); setRecording(false) }
 
