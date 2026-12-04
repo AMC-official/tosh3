@@ -13,6 +13,7 @@ import { scanDefines } from "./lang/defs"
 import { EXAMPLES, defaultProject, makeSprite, type SpriteKind } from "./project/examples"
 import { costumeFromFile, importSb3, importSprite3, sniffProject } from "./project/import"
 import { newId, uniqueName, type Costume, type Project, type Sound, type Target } from "./project/model"
+import { addRecent, listRecent, loadAutosave, loadRecent, removeRecent, saveAutosave, type RecentEntry } from "./project/storage"
 
 type Tab = "code" | "costumes" | "sounds"
 /** Which panel is open as a full-screen sheet on phones (always null on desktop). */
@@ -20,6 +21,8 @@ type Pane = "stage" | "data" | null
 
 export default function App() {
   const [project, setProject] = useState<Project>(defaultProject)
+  const [projectName, setProjectName] = useState("Untitled")
+  const [recent, setRecent] = useState<RecentEntry[]>([])
   const [selId, setSelId] = useState(() => project.targets[1].id)
   const [tab, setTab] = useState<Tab>("code")
   const [pane, setPane] = useState<Pane>(null)
@@ -58,6 +61,30 @@ export default function App() {
   const player = useRef<PlayerHandle>(null)
   const projectRef = useRef(project)
   projectRef.current = project
+
+  // Restore the last autosaved project on first load (if any).
+  useEffect(() => {
+    let cancelled = false
+    loadAutosave().then(p => {
+      if (cancelled || !p) return
+      setProject(p)
+      setSelId((p.targets.find(t => !t.isStage) ?? p.targets[0]).id)
+      setRev(r => r + 1)
+      setProjectName("Untitled (restored)")
+    }).catch(() => { /* storage blocked */ })
+    listRecent().then(r => { if (!cancelled) setRecent(r) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  // Debounced autosave: persist the project a short while after any change.
+  const autosaveTimer = useRef<number | null>(null)
+  useEffect(() => {
+    if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current)
+    autosaveTimer.current = window.setTimeout(() => {
+      saveAutosave(project).catch(() => { /* storage blocked */ })
+    }, 1500)
+    return () => { if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current) }
+  }, [project])
 
   const target = project.targets.find(t => t.id === selId) ?? project.targets[0]
   const edit = (id: string, fn: (t: Target) => Target) =>
@@ -120,11 +147,13 @@ export default function App() {
       }
       const { project: next, notes } = await importSb3(buf)
       setProject(next)
+      setProjectName(file.name.replace(/\.(sb3|sb2|sb)$/i, ""))
       setSelId((next.targets.find(t => !t.isStage) ?? next.targets[0]).id)
       setRev(r => r + 1)
       setTab("code")
       player.current?.info(`Opened ${file.name}: ${next.targets.length - 1} sprite(s).`)
       notes.forEach(n => player.current?.info(n))
+      addRecent(file.name.replace(/\.(sb3|sb2|sb)$/i, ""), next).then(r => setRecent(prev => [r, ...prev.filter(e => e.id !== r.id)].slice(0, 10))).catch(() => {})
     } catch (e: any) {
       player.current?.error(`Could not open ${file.name}: ${e?.message ?? e}`)
     }
@@ -187,6 +216,23 @@ export default function App() {
     setProject(p => ({ ...p, targets: p.targets.filter(t => t.id !== id) }))
     if (id === selId) setSelId(project.targets[0].id)
   }
+
+  const openRecent = (id: string) => {
+    if (!window.confirm("Open this recent project? This replaces the current project.")) return
+    loadRecent(id).then(next => {
+      if (!next) return
+      const entry = recent.find(e => e.id === id)
+      setProject(next)
+      setProjectName(entry?.name ?? "Untitled")
+      setSelId((next.targets.find(t => !t.isStage) ?? next.targets[0]).id)
+      setRev(r => r + 1)
+      setTab("code")
+      player.current?.info(`Opened recent project: ${entry?.name ?? "Untitled"}.`)
+    }).catch(e => player.current?.error(`Could not open recent project: ${e?.message ?? e}`))
+  }
+  const deleteRecent = (id: string) => {
+    removeRecent(id).then(() => setRecent(prev => prev.filter(e => e.id !== id))).catch(() => {})
+  }
   const patchTarget = (patch: Partial<Target>) => {
     edit(target.id, t => ({ ...t, ...patch }))
     if (!target.isStage) player.current?.patch(target.name, patch) // live on the running VM
@@ -238,7 +284,7 @@ export default function App() {
         paddingLeft: "var(--safe-left)",
       }}
     >
-      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} />
+      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} recent={recent} onOpenRecent={openRecent} onDeleteRecent={deleteRecent} />
       <div className="flex min-h-0 flex-1">
         <aside
           className={pane === "data"

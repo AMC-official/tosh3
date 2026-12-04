@@ -1,5 +1,6 @@
-import { useRef, useState } from "react"
+import { useRef, useState, useEffect } from "react"
 import { EXAMPLES } from "../project/examples"
+import type { RecentEntry } from "../project/storage"
 import HelpDialog from "./HelpDialog"
 import { FlagGlyph, Icon } from "./Icons"
 
@@ -9,19 +10,35 @@ interface Props {
   onOpen(file: File): void
   onDownload(): void
   onExample(name: string): void
+  projectName: string
+  recent: RecentEntry[]
+  onOpenRecent(id: string): void
+  onDeleteRecent(id: string): void
 }
 
 const btn = "flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-200 sm:px-3"
 
-export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample }: Props) {
+export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, recent, onOpenRecent, onDeleteRecent }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [help, setHelp] = useState(false)
+  const [recentOpen, setRecentOpen] = useState(false)
+  const recentRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!recentOpen) return
+    const onDoc = (e: MouseEvent) => {
+      if (recentRef.current && !recentRef.current.contains(e.target as Node)) setRecentOpen(false)
+    }
+    document.addEventListener("mousedown", onDoc)
+    return () => document.removeEventListener("mousedown", onDoc)
+  }, [recentOpen])
+
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-surface px-2 py-2 sm:gap-3 sm:px-3">
         <div className="flex items-center gap-2">
           <FlagGlyph className="h-6 w-6" />
           <span className="text-base font-semibold tracking-tight sm:text-lg">tosh3</span>
+          <span className="hidden text-sm text-neutral-400 sm:inline">· {projectName}</span>
         </div>
         <button onClick={() => file.current?.click()} title="Open a Scratch project" aria-label="Open a Scratch project" className={btn}>
           <Icon name="folder" className="h-4 w-4" /> <span className="hidden sm:inline">Open</span>
@@ -30,6 +47,33 @@ export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExam
         <button onClick={onDownload} title="Save the project as .sb3" aria-label="Save the project as .sb3" className={btn}>
           <Icon name="download" className="h-4 w-4" /> <span className="hidden sm:inline">Save .sb3</span>
         </button>
+        <div className="relative" ref={recentRef}>
+          <button onClick={() => setRecentOpen(o => !o)} title="Recent projects" aria-label="Recent projects" aria-expanded={recentOpen} className={btn}>
+            <Icon name="folder" className="h-4 w-4" /> <span className="hidden sm:inline">Recent</span>
+            <Icon name="down" className="h-3 w-3" />
+          </button>
+          {recentOpen && (
+            <div className="absolute left-0 top-full z-50 mt-1 w-64 rounded-lg border border-neutral-200 bg-surface py-1 shadow-lg">
+              {recent.length === 0 ? (
+                <div className="px-3 py-2 text-sm text-neutral-500">No recent projects</div>
+              ) : (
+                recent.map(r => (
+                  <div key={r.id} className="flex items-center gap-1 px-2 py-1 hover:bg-neutral-100">
+                    <button
+                      onClick={() => { onOpenRecent(r.id); setRecentOpen(false) }}
+                      className="flex-1 truncate text-left text-sm text-neutral-700"
+                      title={r.name}
+                    >{r.name}</button>
+                    <span className="shrink-0 text-[10px] text-neutral-400">{new Date(r.savedAt).toLocaleDateString()}</span>
+                    <button onClick={() => onDeleteRecent(r.id)} title="Remove from recent" aria-label="Remove from recent" className="rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700">
+                      <Icon name="trash" className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
         <button
           onClick={() => setHelp(true)} title="Help & about" aria-label="Help and about"
           className="ml-auto flex h-9 w-9 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700 hover:bg-neutral-200"
