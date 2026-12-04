@@ -86,6 +86,24 @@ export default function App() {
     return () => { if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current) }
   }, [project])
 
+  // Flush any pending autosave when the tab is hidden or closed, so a quick
+  // reload / tab close never loses the last edits.
+  useEffect(() => {
+    const flush = () => {
+      if (autosaveTimer.current) { window.clearTimeout(autosaveTimer.current); autosaveTimer.current = null }
+      saveAutosave(projectRef.current).catch(() => { /* storage blocked */ })
+    }
+    const onVis = () => { if (document.visibilityState === "hidden") flush() }
+    window.addEventListener("pagehide", flush)
+    window.addEventListener("beforeunload", flush)
+    document.addEventListener("visibilitychange", onVis)
+    return () => {
+      window.removeEventListener("pagehide", flush)
+      window.removeEventListener("beforeunload", flush)
+      document.removeEventListener("visibilitychange", onVis)
+    }
+  }, [])
+
   const target = project.targets.find(t => t.id === selId) ?? project.targets[0]
   const edit = (id: string, fn: (t: Target) => Target) =>
     setProject(p => ({ ...p, targets: p.targets.map(t => (t.id === id ? fn(t) : t)) }))
