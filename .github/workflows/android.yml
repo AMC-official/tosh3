@@ -5,15 +5,20 @@ name: Android APK (experimental)
 # and are built locally (see src-tauri/README.md). This workflow is the only
 # mobile/desktop shell CI for now, so Android breakage shows up here first.
 #
-# The release APK is unsigned unless these repository secrets are set:
+# The release APK is signed with these repository secrets when they are set:
 #   ANDROID_KEYSTORE_B64        base64 of the upload keystore (.jks/.p12)
 #   ANDROID_KEYSTORE_PASSWORD   store password
 #   ANDROID_KEY_ALIAS           key alias inside the keystore
 #   ANDROID_KEY_PASSWORD        key password
-# Without them the job still succeeds and uploads the unsigned APK, so a fork or a
-# pull request does not fail just because it has no signing key.
 #
-# On a v* tag push the signed APK is also attached to the GitHub release as
+# Without them a fork or pull request still succeeds and uploads the unsigned APK
+# as an artifact, so CI never fails just because there is no signing key. On a v*
+# tag push a throwaway key is generated so the release still gets an installable
+# APK: docs/index.html links to it and the link must not 404. That throwaway
+# signature changes every build, so upgrades need an uninstall; set the four
+# secrets for stable, upgradeable releases.
+#
+# On a v* tag push the APK is attached to the GitHub release as
 # tosh3-android.apk, the fixed name docs/index.html links to.
 #
 # Untested on this machine: no Android SDK/NDK is available here, so the first
@@ -50,7 +55,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  # write is needed to attach the signed APK to the release on a tag push.
+  # write is needed to attach the APK to the release on a tag push.
   contents: write
 
 concurrency:
@@ -164,28 +169,51 @@ jobs:
           fi
           echo "Unsigned APK: $unsigned"
 
-          if [ -z "${KEYSTORE_B64:-}" ]; then
-            echo "::warning::ANDROID_KEYSTORE_B64 is not set - the uploaded APK is unsigned and is not attached to releases."
-            cp "$unsigned" "$out/tosh3-android-unsigned.apk"
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
           keystore="${RUNNER_TEMP}/upload-keystore.jks"
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
-          test -s "$keystore"
+          alias="${KEY_ALIAS:-}"
+          store_pass="${KEYSTORE_PASSWORD:-}"
+          key_pass="${KEY_PASSWORD:-}"
+
+          if [ -z "${KEYSTORE_B64:-}" ]; then
+            case "${GITHUB_REF:-}" in
+              refs/tags/v*)
+                # No signing key is configured. A tag build must still ship an
+                # installable APK, because docs/index.html links to it, so sign
+                # with a throwaway key generated here.
+                alias="tosh3-ci"
+                store_pass="$(openssl rand -hex 24)"
+                key_pass="$store_pass"
+                keytool -genkeypair \
+                  -keystore "$keystore" -storetype PKCS12 \
+                  -alias "$alias" -keyalg RSA -keysize 4096 -validity 10000 \
+                  -storepass "$store_pass" -keypass "$key_pass" \
+                  -dname "CN=tosh3 ephemeral CI key, O=tosh3" \
+                  -noprompt > /dev/null 2>&1
+                echo "::warning::ANDROID_KEYSTORE_B64 is not set - the release APK is signed with a throwaway CI key. It installs on a device that has no tosh3, but a build signed differently needs tosh3 uninstalled first. Set the four repository secrets for stable, upgradeable releases (src-tauri/README.md)."
+                ;;
+              *)
+                echo "::warning::ANDROID_KEYSTORE_B64 is not set - the uploaded APK is unsigned and is not attached to releases."
+                cp "$unsigned" "$out/tosh3-android-unsigned.apk"
+                echo "signed=false" >> "$GITHUB_OUTPUT"
+                exit 0
+                ;;
+            esac
+          else
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$keystore"
+            test -s "$keystore"
+          fi
 
           # Verify the keystore/alias pair before signing so a wrong alias fails
           # with a readable error instead of an apksigner stack trace.
-          keytool -list -keystore "$keystore" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null
+          keytool -list -keystore "$keystore" -storepass "$store_pass" -alias "$alias" > /dev/null
 
           aligned="${RUNNER_TEMP}/aligned.apk"
           "$toolchain/zipalign" -p -f 4 "$unsigned" "$aligned"
           "$toolchain/apksigner" sign \
             --ks "$keystore" \
-            --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass "env:KEYSTORE_PASSWORD" \
-            --key-pass "env:KEY_PASSWORD" \
+            --ks-key-alias "$alias" \
+            --ks-pass "pass:${store_pass}" \
+            --key-pass "pass:${key_pass}" \
             --out "$out/tosh3-android.apk" \
             "$aligned"
           "$toolchain/apksigner" verify --verbose --print-certs "$out/tosh3-android.apk"
