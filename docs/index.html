@@ -177,9 +177,17 @@
     <div class="downloads">
       <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.4.0/tosh3-v0.4.0.zip">tosh3-v0.4.0.zip (5.2 MB, source)</a>
       <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.4.0/tosh3-v0.4.0-full.zip">tosh3-v0.4.0-full.zip (11 MB, built app + site)</a>
+      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/latest/download/tosh3-android.apk">tosh3-android.apk (signed, Android arm64, experimental)</a>
     </div>
     <p style="margin-top:1rem; color: var(--muted); font-size:0.9rem;">
       Requirements: Node 18+, npm 9+. No API keys needed.
+    </p>
+    <p style="margin-top:0.5rem; color: var(--muted); font-size:0.9rem;">
+      The APK is built and signed by CI and attached to each release: arm64 only for now,
+      minSdk 24. Install it with <code>adb install tosh3-android.apk</code>, or allow installs
+      from your file manager. It is the experimental target — the web app and the desktop
+      shells stay the supported ones. The link resolves to the newest release that carries
+      the APK, so it stays current without editing this page.
     </p>
   </section>
 </main>
