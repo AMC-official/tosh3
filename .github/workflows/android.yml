@@ -1,0 +1,122 @@
+name: Android APK (experimental)
+
+# Builds the Tauri Android shell, which is the experimental target: the web app
+# and the desktop shells (Windows, macOS, Linux, FreeBSD) are the supported ones
+# and are built locally (see src-tauri/README.md). This workflow is the only
+# mobile/desktop shell CI for now, so Android breakage shows up here first.
+#
+# Untested on this machine: no Android SDK/NDK is available here, so the first
+# run in Actions is the real verification.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "scripts/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "package.json"
+      - "package-lock.json"
+      - "src-tauri/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "public/**"
+      - "scripts/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "package.json"
+      - "package-lock.json"
+      - "src-tauri/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NDK_VERSION: "27.0.12077973"
+
+jobs:
+  apk:
+    name: Build experimental APK (arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK and platform
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager --install "ndk;${NDK_VERSION}" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Installed without --save so package-lock.json stays untouched.
+      - name: Install Tauri CLI
+        run: npm install --no-save "@tauri-apps/cli@^2"
+
+      - name: Generate Android project
+        run: |
+          set -euo pipefail
+          export NDK_HOME="${ANDROID_HOME}/ndk/${NDK_VERSION}"
+          if [ ! -d src-tauri/gen/android ]; then
+            npx tauri android init --ci
+          fi
+
+      - name: Build APK
+        run: |
+          set -euo pipefail
+          export NDK_HOME="${ANDROID_HOME}/ndk/${NDK_VERSION}"
+          npx tauri android build --apk --target aarch64
+
+      - name: Verify APK exists
+        run: |
+          set -euo pipefail
+          count="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | wc -l)"
+          echo "APKs found: ${count}"
+          test "$count" -ge 1
+          find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' -exec ls -lh {} \;
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tosh3-android-arm64
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
+          if-no-files-found: error
+          retention-days: 30
