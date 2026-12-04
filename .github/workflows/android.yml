@@ -132,6 +132,16 @@ jobs:
           if [ ! -d src-tauri/gen/android ]; then
             npx tauri android init --ci
           fi
+          # tauri android init writes the stock Tauri icon into the generated
+          # project instead of the one committed in src-tauri/icons/android
+          # (tauri#14050), so the APK shipped the default icon. Copy the
+          # committed mipmaps over the generated ones and fail if they differ.
+          cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
+          for dpi in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            for f in ic_launcher.png ic_launcher_round.png ic_launcher_foreground.png; do
+              cmp "src-tauri/icons/android/mipmap-$dpi/$f" "src-tauri/gen/android/app/src/main/res/mipmap-$dpi/$f"
+            done
+          done
 
       - name: Build APK
         run: |
