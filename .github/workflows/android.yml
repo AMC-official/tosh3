@@ -143,6 +143,17 @@ jobs:
             done
           done
 
+      # wry grants a WebView getUserMedia() request only after Android grants
+      # the runtime RECORD_AUDIO permission, and Android denies that request
+      # outright when the manifest (written fresh by init above) does not declare
+      # it, so the Sounds tab could only report "Microphone unavailable".
+      - name: Patch microphone permissions
+        run: |
+          set -euo pipefail
+          node scripts/android-permissions.mjs
+          grep -q 'android.permission.RECORD_AUDIO' src-tauri/gen/android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.MODIFY_AUDIO_SETTINGS' src-tauri/gen/android/app/src/main/AndroidManifest.xml
+
       - name: Build APK
         run: |
           set -euo pipefail
