@@ -140,8 +140,12 @@ base64 -w0 upload-keystore.jks   # paste into ANDROID_KEYSTORE_B64
 | `ANDROID_KEY_PASSWORD` | key password |
 
 Keep the keystore and its passwords out of the repository. Without
-`ANDROID_KEYSTORE_B64` the workflow still succeeds and uploads the unsigned
-APK, it just skips the release upload. Never publish a debug-signed APK.
+`ANDROID_KEYSTORE_B64` a pull request or branch build still succeeds and uploads
+the unsigned APK as an artifact; a `v*` tag build signs with a throwaway key
+generated in the runner so the release page still gets an installable APK, which
+the docs download link points at. That throwaway signature differs on every build,
+so an upgrade needs tosh3 uninstalled first — set the four secrets for stable,
+upgradeable releases. Never publish a debug-signed APK.
 
 ### CI
 

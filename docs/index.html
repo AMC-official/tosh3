@@ -173,21 +173,25 @@
 
   <section id="download" class="container">
     <h2>Download</h2>
-        <p><strong>v0.4.0</strong> — the current alpha: colour literals are painted in their own colour in the editor, so a pen colour can be read at a glance, on top of the full syntax guide in the help dialog, thirteen sections with parser‑checked examples for every part of the language, block suggestions matched to the words you type, the fullscreen stage, remappable on-screen keys and virtual joystick. Earlier builds are not published.</p>
+        <p><strong>v0.4.1</strong> — the current alpha: colour literals are painted in their own colour in the editor, so a pen colour can be read at a glance, on top of the full syntax guide in the help dialog, thirteen sections with parser‑checked examples for every part of the language, block suggestions matched to the words you type, the fullscreen stage, remappable on-screen keys and virtual joystick. v0.4.1 also publishes the experimental Android APK on the release page itself. Earlier builds are not published.</p>
     <div class="downloads">
-      <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.4.0/tosh3-v0.4.0.zip">tosh3-v0.4.0.zip (5.2 MB, source)</a>
-      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.4.0/tosh3-v0.4.0-full.zip">tosh3-v0.4.0-full.zip (11 MB, built app + site)</a>
-      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/latest/download/tosh3-android.apk">tosh3-android.apk (signed, Android arm64, experimental)</a>
+      <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.4.1/tosh3-v0.4.1.zip">tosh3-v0.4.1.zip (source)</a>
+      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.4.1/tosh3-v0.4.1-full.zip">tosh3-v0.4.1-full.zip (built app + site)</a>
+      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.4.1">Release page (all assets, incl. the APK)</a>
+      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/latest/download/tosh3-android.apk">tosh3-android.apk (Android arm64, experimental)</a>
     </div>
     <p style="margin-top:1rem; color: var(--muted); font-size:0.9rem;">
       Requirements: Node 18+, npm 9+. No API keys needed.
     </p>
     <p style="margin-top:0.5rem; color: var(--muted); font-size:0.9rem;">
-      The APK is built and signed by CI and attached to each release: arm64 only for now,
-      minSdk 24. Install it with <code>adb install tosh3-android.apk</code>, or allow installs
-      from your file manager. It is the experimental target — the web app and the desktop
-      shells stay the supported ones. The link resolves to the newest release that carries
-      the APK, so it stays current without editing this page.
+      The APK is built by CI and, on a version tag, signed and attached to that release:
+      arm64 only for now, minSdk 24. Install it with <code>adb install tosh3-android.apk</code>,
+      or allow installs from your file manager. It is the experimental target — the web app
+      and the desktop shells stay the supported ones. The direct link resolves to the asset
+      on the newest release, so it stays current without editing this page; open the release
+      page for the APK next to the zips. If the repository's signing secrets are not set,
+      a tagged build signs with a throwaway key, so uninstall tosh3 before installing a
+      build signed differently.
     </p>
   </section>
 </main>
