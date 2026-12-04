@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Core permissions for the main Tosh3 window. The app uses no plugins.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

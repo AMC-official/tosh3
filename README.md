@@ -56,6 +56,22 @@ npm run preview # serve the built dist/
 
 `dist/` is static output; serve it from any web server (it expects to live at the site root).
 
+## Desktop and Android
+
+A Tauri 2 shell in `src-tauri/` wraps the same frontend for desktop (Windows,
+macOS, Linux and FreeBSD) and for Android (experimental). It is not part of the
+web build or of the release workflow.
+
+```bash
+npx @tauri-apps/cli@2 dev      # desktop dev window
+npx @tauri-apps/cli@2 build    # desktop binary + installers
+npx @tauri-apps/cli@2 android build --apk --target aarch64
+```
+
+Per-platform prerequisites, the FreeBSD build and the Android SDK/NDK setup are
+in [src-tauri/README.md](src-tauri/README.md). CI builds only the Android APK
+(`.github/workflows/android.yml`).
+
 Other scripts:
 
 | Script | What it does |
