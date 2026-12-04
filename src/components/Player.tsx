@@ -222,6 +222,18 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
     } catch { addLog("warn", "Could not copy the console (the browser blocked clipboard access).") }
   }
 
+  // Fullscreen (the Fullscreen API on desktop and Android, the fixed overlay on
+  // iOS Safari) takes the box out of the app layout, so the safe-area padding on
+  // the root no longer reaches it: its toolbar and canvas would sit under the
+  // Android status bar and the gesture bar. Pad the box itself instead. The
+  // padding stays inside the element, so the black background still paints the
+  // strip and nothing shows through it.
+  const fsPad = {
+    paddingTop: "var(--safe-top)",
+    paddingRight: "var(--safe-right)",
+    paddingBottom: "var(--safe-bottom)",
+    paddingLeft: "var(--safe-left)",
+  }
   const ctl = "flex h-8 w-8 items-center justify-center rounded-md hover:bg-neutral-100 active:bg-neutral-200"
   const state = stageError ? "Stage failed" : !booted ? `Starting stage… (${boot})` : paused ? "Paused" : running ? "Running" : "Stage ready"
   return (
@@ -229,6 +241,7 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
       <div
         ref={box}
         className={full ? `flex min-h-0 flex-col bg-black ${cssFs ? "fixed inset-0 z-[60]" : ""}` : "flex flex-col gap-2"}
+        style={full ? fsPad : undefined}
       >
       <div className={`flex items-center justify-between gap-2 border border-b-0 border-neutral-300 bg-surface px-2 py-1 ${full ? "border-x-0 border-t-0" : "rounded-t-lg"}`}>
         <span className={`min-w-0 truncate text-xs ${stageError ? "font-medium text-red-600" : "text-neutral-500"}`}>{state}</span>
