@@ -10,7 +10,8 @@
     "grammar": "nearleyc src/lang/tosh.ne -o src/lang/tosh.js",
     "dev": "npm run grammar && vite",
     "build": "npm run grammar && tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tauri": "tauri"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.18.0",

@@ -12,6 +12,16 @@ The Tauri CLI is not a project dependency, so call it through `npx` (or install
 npx @tauri-apps/cli@2 <command>
 ```
 
+The `tauri` script in `package.json` exists because the Android Gradle plugin
+shells out to `npm run tauri android android-studio-script` during
+`tauri android build`. That needs the CLI installed locally:
+
+```bash
+npm install --no-save "@tauri-apps/cli@^2"
+```
+
+which is what CI does before building the APK.
+
 ## Layout
 
 ```
