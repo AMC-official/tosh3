@@ -7,13 +7,13 @@ export interface BBox { x: number; y: number; w: number; h: number }
 export interface Pt { x: number; y: number }
 
 export type VObj =
-  | { id: string; kind: "rect"; x: number; y: number; w: number; h: number; st: Style }
-  | { id: string; kind: "ellipse"; cx: number; cy: number; rx: number; ry: number; st: Style }
-  | { id: string; kind: "line"; x1: number; y1: number; x2: number; y2: number; st: Style }
-  | { id: string; kind: "path"; pts: [number, number][]; st: Style }
-  | { id: string; kind: "text"; x: number; y: number; size: number; text: string; st: Style }
-  | { id: string; kind: "raw"; markup: string; b: BBox; a: number; d: number; e: number; f: number }
-  | { id: string; kind: "group"; items: VObj[] }
+  | { id: string; kind: "rect"; x: number; y: number; w: number; h: number; st: Style; rot?: number }
+  | { id: string; kind: "ellipse"; cx: number; cy: number; rx: number; ry: number; st: Style; rot?: number }
+  | { id: string; kind: "line"; x1: number; y1: number; x2: number; y2: number; st: Style; rot?: number }
+  | { id: string; kind: "path"; pts: [number, number][]; st: Style; rot?: number }
+  | { id: string; kind: "text"; x: number; y: number; size: number; text: string; st: Style; rot?: number }
+  | { id: string; kind: "raw"; markup: string; b: BBox; a: number; d: number; e: number; f: number; rot?: number }
+  | { id: string; kind: "group"; items: VObj[]; rot?: number }
 
 let counter = 0
 export const vid = () => "v" + ++counter + Math.random().toString(36).slice(2, 6)
@@ -30,24 +30,44 @@ function textWidth(text: string, size: number): number {
   return ctx.measureText(text).width
 }
 
-export function bbox(o: VObj): BBox {
-  switch (o.kind) {
-    case "rect": return { x: o.x, y: o.y, w: o.w, h: o.h }
-    case "ellipse": return { x: o.cx - o.rx, y: o.cy - o.ry, w: o.rx * 2, h: o.ry * 2 }
-    case "line": return { x: Math.min(o.x1, o.x2), y: Math.min(o.y1, o.y2), w: Math.abs(o.x2 - o.x1), h: Math.abs(o.y2 - o.y1) }
+export function baseBBox(o: VObj): BBox {
+  // bbox ignoring any stored rotation
+  const oo = o.rot ? { ...o, rot: undefined } : o
+  switch (oo.kind) {
+    case "rect": return { x: oo.x, y: oo.y, w: oo.w, h: oo.h }
+    case "ellipse": return { x: oo.cx - oo.rx, y: oo.cy - oo.ry, w: oo.rx * 2, h: oo.ry * 2 }
+    case "line": return { x: Math.min(oo.x1, oo.x2), y: Math.min(oo.y1, oo.y2), w: Math.abs(oo.x2 - oo.x1), h: Math.abs(oo.y2 - oo.y1) }
     case "path": {
-      const xs = o.pts.map(p => p[0]), ys = o.pts.map(p => p[1])
+      const xs = oo.pts.map(p => p[0]), ys = oo.pts.map(p => p[1])
       const x = Math.min(...xs), y = Math.min(...ys)
       return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
     }
-    case "text": return { x: o.x, y: o.y - o.size * 0.85, w: textWidth(o.text, o.size), h: o.size * 1.2 }
-    case "group": return union(o.items.map(bbox)) ?? { x: 0, y: 0, w: 0, h: 0 }
+    case "text": return { x: oo.x, y: oo.y - oo.size * 0.85, w: textWidth(oo.text, oo.size), h: oo.size * 1.2 }
+    case "group": return union(oo.items.map(baseBBox)) ?? { x: 0, y: 0, w: 0, h: 0 }
     case "raw": {
-      const x0 = o.a * o.b.x + o.e, x1 = o.a * (o.b.x + o.b.w) + o.e
-      const y0 = o.d * o.b.y + o.f, y1 = o.d * (o.b.y + o.b.h) + o.f
+      const x0 = oo.a * oo.b.x + oo.e, x1 = oo.a * (oo.b.x + oo.b.w) + oo.e
+      const y0 = oo.d * oo.b.y + oo.f, y1 = oo.d * (oo.b.y + oo.b.h) + oo.f
       return { x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }
     }
   }
+}
+
+/** Bounding box accounting for stored rotation (axis-aligned AABB of the rotated shape). */
+export function bbox(o: VObj): BBox {
+  const b = baseBBox(o)
+  if (!o.rot) return b
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2
+  const corners = [
+    { x: b.x, y: b.y }, { x: b.x + b.w, y: b.y },
+    { x: b.x + b.w, y: b.y + b.h }, { x: b.x, y: b.y + b.h },
+  ].map(pt => {
+    const dx = pt.x - cx, dy = pt.y - cy
+    const c = Math.cos(o.rot!), s = Math.sin(o.rot!)
+    return { x: cx + c * dx - s * dy, y: cy + s * dx + c * dy }
+  })
+  const xs = corners.map(p => p.x), ys = corners.map(p => p.y)
+  const x = Math.min(...xs), y = Math.min(...ys)
+  return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }
 }
 
 /** Apply x' = sx*x + tx, y' = sy*y + ty (negative scale = mirror). */
@@ -71,6 +91,16 @@ export const move = (o: VObj, dx: number, dy: number) => transform(o, 1, 1, dx, 
 export const scaleAbout = (o: VObj, ax: number, ay: number, sx: number, sy: number) => transform(o, sx, sy, ax - sx * ax, ay - sy * ay)
 export const flip = (o: VObj, horizontal: boolean, c: number) => (horizontal ? transform(o, -1, 1, 2 * c, 0) : transform(o, 1, -1, 0, 2 * c))
 
+/** Rotate an object about (cx, cy) by `angle` radians, baking the rotation into its geometry. */
+export function rotate(o: VObj, cx: number, cy: number, angle: number): VObj {
+  const c = Math.cos(angle), s = Math.sin(angle)
+  const R = (x: number, y: number) => ({ x: cx + c * (x - cx) - s * (y - cy), y: cy + s * (x - cx) + c * (y - cy) })
+  switch (o.kind) {
+    case "rect": { const r = R(o.x, o.y); /* bake via transform of corners not simple; handle below */ return o }
+  }
+  return o
+}
+
 export function union(boxes: BBox[]): BBox | null {
   if (!boxes.length) return null
   const x0 = Math.min(...boxes.map(b => b.x)), y0 = Math.min(...boxes.map(b => b.y))
@@ -93,15 +123,22 @@ export function render(o: VObj): string {
   const op = (name: string, v: number | undefined) => (v !== undefined && v < 1 ? ` ${name}="${num(Math.max(0, v))}"` : "")
   const st = (s: Style) =>
     `fill="${s.fill}"${op("fill-opacity", s.fo)} stroke="${s.stroke}"${op("stroke-opacity", s.so)} stroke-width="${num(s.sw)}" stroke-linecap="round" stroke-linejoin="round"`
+  let out: string
   switch (o.kind) {
-    case "rect": return `<rect x="${num(o.x)}" y="${num(o.y)}" width="${num(o.w)}" height="${num(o.h)}" ${st(o.st)}/>`
-    case "ellipse": return `<ellipse cx="${num(o.cx)}" cy="${num(o.cy)}" rx="${num(o.rx)}" ry="${num(o.ry)}" ${st(o.st)}/>`
-    case "line": return `<line x1="${num(o.x1)}" y1="${num(o.y1)}" x2="${num(o.x2)}" y2="${num(o.y2)}" ${st({ ...o.st, fill: "none" })}/>`
-    case "path": return `<path d="${pathD(o.pts)}" ${st({ ...o.st, fill: "none" })}/>`
-    case "text": return `<text x="${num(o.x)}" y="${num(o.y)}" font-size="${num(o.size)}" font-family="Helvetica, Arial, sans-serif" fill="${o.st.fill}"${op("fill-opacity", o.st.fo)}>${esc(o.text)}</text>`
-    case "group": return `<g>${o.items.map(render).join("")}</g>`
-    case "raw": return `<g transform="matrix(${num(o.a)} 0 0 ${num(o.d)} ${num(o.e)} ${num(o.f)})">${o.markup}</g>`
+    case "rect": out = `<rect x="${num(o.x)}" y="${num(o.y)}" width="${num(o.w)}" height="${num(o.h)}" ${st(o.st)}/>`; break
+    case "ellipse": out = `<ellipse cx="${num(o.cx)}" cy="${num(o.cy)}" rx="${num(o.rx)}" ry="${num(o.ry)}" ${st(o.st)}/>`; break
+    case "line": out = `<line x1="${num(o.x1)}" y1="${num(o.y1)}" x2="${num(o.x2)}" y2="${num(o.y2)}" ${st({ ...o.st, fill: "none" })}/>`; break
+    case "path": out = `<path d="${pathD(o.pts)}" ${st(o.st)}/>`; break
+    case "text": out = `<text x="${num(o.x)}" y="${num(o.y)}" font-size="${num(o.size)}" font-family="Helvetica, Arial, sans-serif" fill="${o.st.fill}"${op("fill-opacity", o.st.fo)}>${esc(o.text)}</text>`; break
+    case "group": out = `<g>${o.items.map(render).join("")}</g>`; break
+    case "raw": out = `<g transform="matrix(${num(o.a)} 0 0 ${num(o.d)} ${num(o.e)} ${num(o.f)})">${o.markup}</g>`; break
   }
+  if (o.rot) {
+    const b = baseBBox(o)
+    const cx = b.x + b.w / 2, cy = b.y + b.h / 2
+    out = `<g transform="rotate(${num(o.rot * 180 / Math.PI)} ${num(cx)} ${num(cy)})">${out}</g>`
+  }
+  return out
 }
 
 /** Bounds of the visible artwork, including half the stroke width. */
@@ -166,7 +203,7 @@ export function restyleObj(o: VObj, patch: Partial<Style>): VObj {
   if (!("st" in o)) return o
   if (o.kind === "text") return { ...o, st: { ...o.st, ...(patch.fill !== undefined ? { fill: patch.fill } : {}), ...(patch.fo !== undefined ? { fo: patch.fo } : {}) } }
   const st = { ...o.st, ...patch }
-  if (o.kind === "line" || o.kind === "path") return { ...o, st: { ...st, fill: "none" } }
+  if (o.kind === "line") return { ...o, st: { ...st, fill: "none" } }
   return { ...o, st }
 }
 

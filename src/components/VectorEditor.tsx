@@ -14,6 +14,7 @@ type Tool = "select" | "hand" | "pen" | "fill" | "text" | "line" | "ellipse" | "
 type Drag =
   | { mode: "move"; start: Pt; origs: Map<string, VObj>; moved?: boolean }
   | { mode: "resize"; handle: string; origs: Map<string, VObj>; box: BBox; moved?: boolean }
+  | { mode: "rotate"; center: Pt; startAngle: number; origs: Map<string, VObj>; moved?: boolean }
   | { mode: "draw"; start: Pt }
   | { mode: "marquee"; start: Pt; base: string[] }
 interface Props { costume: Costume; onSave(c: Costume): void; onRename(name: string): void }
@@ -190,6 +191,13 @@ export default function VectorEditor({ costume, onSave, onRename }: Props) {
             return
           }
         }
+        // rotation handle: above the top edge of the selection
+        const rc = { x: selBox.x + selBox.w / 2, y: selBox.y - 20 / zoom }
+        if (Math.abs(p.x - rc.x) <= margin * 1.4 && Math.abs(p.y - rc.y) <= margin * 1.4) {
+          const c = { x: selBox.x + selBox.w / 2, y: selBox.y + selBox.h / 2 }
+          drag.current = { mode: "rotate", center: c, startAngle: Math.atan2(p.y - c.y, p.x - c.x), origs: origsOf(sel) }
+          return
+        }
       }
       const o = hit(p)
       if (o) {
@@ -226,6 +234,15 @@ export default function VectorEditor({ costume, onSave, onRename }: Props) {
       d.moved = true
       const { ax, ay, sx, sy } = resizeParams(d.box, d.handle, p)
       setObjs(list => list.map(o => (d.origs.has(o.id) ? scaleAbout(d.origs.get(o.id)!, ax, ay, sx, sy) : o)))
+    } else if (d.mode === "rotate") {
+      d.moved = true
+      const ang = Math.atan2(p.y - d.center.y, p.x - d.center.x)
+      const delta = ang - d.startAngle
+      setObjs(list => list.map(o => {
+        if (!d.origs.has(o.id)) return o
+        const orig = d.origs.get(o.id)!
+        return { ...orig, rot: (orig.rot ?? 0) + delta } as VObj
+      }))
     } else if (d.mode === "marquee") {
       setMarquee({ a: d.start, b: p })
       const r: BBox = { x: Math.min(d.start.x, p.x), y: Math.min(d.start.y, p.y), w: Math.abs(p.x - d.start.x), h: Math.abs(p.y - d.start.y) }
@@ -414,6 +431,12 @@ export default function VectorEditor({ costume, onSave, onRename }: Props) {
                       const s = 8 * px
                       return <rect key={h} x={hp.x - s / 2} y={hp.y - s / 2} width={s} height={s} fill="#fff" stroke="#7c3aed" strokeWidth={1.5 * px} style={{ cursor: CURSOR[h] }} />
                     })}
+                    {selBox && (
+                      <g pointerEvents="auto">
+                        <line x1={selBox.x + selBox.w / 2} y1={selBox.y} x2={selBox.x + selBox.w / 2} y2={selBox.y - 20 / zoom} stroke="#7c3aed" strokeWidth={1.5 * px} />
+                        <circle cx={selBox.x + selBox.w / 2} cy={selBox.y - 20 / zoom} r={6 * px} fill="#fff" stroke="#7c3aed" strokeWidth={1.5 * px} style={{ cursor: "grab" }} />
+                      </g>
+                    )}
                     {marquee && (
                       <rect
                         x={Math.min(marquee.a.x, marquee.b.x)} y={Math.min(marquee.a.y, marquee.b.y)}

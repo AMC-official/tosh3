@@ -37,19 +37,12 @@ export function ToolGrid({ tools, tool, setTool }: { tools: { id: string; icon: 
 /** A colour swatch that opens the HSB + opacity picker. */
 export function ColorField({ label, color, alpha, onChange }: { label: string; color: string; alpha: number; onChange(color: string, alpha: number): void }) {
   const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const h = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    window.addEventListener("mousedown", h)
-    return () => window.removeEventListener("mousedown", h)
-  }, [open])
   return (
-    <div className="relative shrink-0" ref={box}>
+    <div className="relative shrink-0">
       <div className="flex items-center gap-2">
         <span className="text-xs font-semibold text-neutral-600">{label}</span>
         <button
-          onClick={() => setOpen(o => !o)} title={`${label} color`}
+          onClick={() => setOpen(true)} title={`${label} color`}
           className="flex h-8 w-14 items-center justify-between gap-1 rounded-md border border-neutral-300 bg-surface px-1.5 hover:border-violet-400"
         >
           <span
@@ -64,8 +57,14 @@ export function ColorField({ label, color, alpha, onChange }: { label: string; c
         </button>
       </div>
       {open && (
-        <div className="absolute left-0 top-full z-30 mt-1 rounded-xl border border-neutral-200 bg-surface shadow-xl">
-          <ColorPicker color={color} alpha={alpha} onChange={onChange} />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" onClick={() => setOpen(false)}>
+          <div className="max-h-[90vh] overflow-auto rounded-2xl border border-neutral-200 bg-surface shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-2">
+              <span className="text-sm font-semibold text-neutral-800">{label} color</span>
+              <button onClick={() => setOpen(false)} className="rounded-full p-1 text-neutral-500 hover:bg-neutral-100" aria-label="Close"><Icon name="close" className="h-4 w-4" /></button>
+            </div>
+            <ColorPicker color={color} alpha={alpha} onChange={onChange} />
+          </div>
         </div>
       )}
     </div>
