@@ -177,7 +177,7 @@ export default function VectorEditor({ costume, onSave, onRename }: Props) {
     }
     if (tool === "fill") {
       const o = hit(p)
-      if (o) commit(objs.map(x => (x.id === o.id ? restyleObj(o, { fill, fo: fillA }) : x)))
+      if (o) commit(objs.map(x => (x.id === o.id ? restyleObj(o, { fill, fo: fillA, stroke: outline, so: outlineA, sw: size }) : x)))
       return
     }
     svg.current!.setPointerCapture(e.pointerId)
