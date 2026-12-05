@@ -1,7 +1,7 @@
 name: Release
 
 # Cuts a GitHub release whenever a v* tag is pushed:
-#   - installs, typechecks and builds the app
+#   - installs, runs the compiler tests, typechecks and builds the app
 #   - packs tosh3-<tag>.zip (tracked source) and tosh3-<tag>.zip-full (source + dist)
 #   - creates the release and attaches both zips
 # The web frontend is the canonical artefact; the Tauri shells are built elsewhere.
@@ -44,6 +44,9 @@ jobs:
             echo "::error::Tag ${tag} does not match package.json version ${pkg}. Bump package.json or retag."
             exit 1
           fi
+
+      - name: Test
+        run: npm test
 
       - name: Typecheck
         run: npx tsc --noEmit

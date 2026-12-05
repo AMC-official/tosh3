@@ -1,0 +1,41 @@
+name: Tests
+
+# Runs the compiler round-trip suite on every push to main and every pull
+# request. The suite compiles each fixture to Scratch 3 blocks and back to Tosh,
+# so a change that stops the reverse path expressing a block (or that starts
+# dropping a statement) fails here instead of only warning during an import.
+#
+# The tests bundle with esbuild (already a dev dependency) and run on Node's own
+# test runner: no extra dependency, same command as locally (`npm test`).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Compiler round trip
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
