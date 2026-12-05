@@ -325,6 +325,14 @@ m_mathOp -> "abs" {% id %}
           | "10" _ "^" {% literal("10 ^") %}
           | "_" {% literal("") %}
 
+m_dragMode -> "draggable" {% id %}
+             | "not" __ "draggable" {% literal("not draggable") %}
+             | "_" {% literal("") %}
+
+m_soundEffect -> "pitch" {% id %}
+               | "pan" {% id %}
+               | "_" {% literal("") %}
+
 m_rotationStyle -> "left-right" {% id %}
                  | "don't" __ "rotate" {% literal("don't rotate") %}
                  | "all" __ "around" {% literal("all around") %}
@@ -418,6 +426,7 @@ hat   -> "when" __ _greenFlag __ "clicked" {% block("whenGreenFlag") %}
        | "when" __ m_triggerSensor __ ">" __ n {% block("whenSensorGreaterThan", 2, 6) %}
        | "when" __ "I" __ "receive" __ m_broadcast {% block("whenIReceive", 6) %}
        | "when" __ "I" __ "start" __ "as" __ "a" __ "clone" {% block("whenCloned") %}
+       | "when" __ "this" __ "sprite" __ "touches" __ m_spriteOrMouse {% block("whenTouching", 8) %}
 
 
 end  -> _ "end"        {% ignore %}
@@ -430,6 +439,7 @@ elsemouth -> %NL script %NL else   {% select(1) %}
            | %NL else              {% literal(null) %}
 
 block -> "repeat" __ n _ mouth                         {% block("doRepeat", 2, 4) %}
+       | "while" __ b _ mouth                            {% block("doWhile", 2, 4) %}
        | "if" __ b __ "then" _ mouth                   {% block("doIf", 2, 6) %}
        | "if" __ b __ "then" _ elsemouth mouth         {% block("doIfElse", 2, 6, 7) %}
        | "forever" _ mouth                             {% block("doForever", 2) %}
@@ -498,6 +508,10 @@ block -> "move" __ n __ "steps" {% block("forward:", 2) %}
        | "ask" __ sb __ "and" __ "wait" {% block("doAsk", 2) %}
        | "turn" __ "video" __ m_videoState {% block("setVideoState", 4) %}
        | "set" __ "video" __ "transparency" __ "to" __ n __ "%" {% block("setVideoTransparency", 8) %}
+       | "set" __ "drag" __ "mode" __ "to" __ m_dragMode {% block("setDragMode", 8) %}
+       | "change" __ m_soundEffect __ "effect" __ "by" __ n {% block("changeSoundEffect:by:", 2, 8) %}
+       | "set" __ m_soundEffect __ "effect" __ "to" __ n {% block("setSoundEffect:to:", 2, 8) %}
+       | "clear" __ "sound" __ "effects" {% block("clearSoundEffects") %}
        | "reset" __ "timer" {% block("timerReset") %}
        | "set" __ m_var __ "to" __ sb {% block("setVar:to:", 2, 6) %}
        | "change" __ m_var __ "by" __ n {% block("changeVar:by:", 2, 6) %}
@@ -537,6 +551,9 @@ simple_reporter -> "mouse" __ "x" {% block("mouseX") %}
                  | "days" __ "since" __ "2000" {% block("timestamp", 4) %}
                  | "username" {% block("getUserName") %}
                  | "item" __ d_listItem __ "of" __ m_list {% block("getLine:ofList:", 2, 6) %}
+                 | "item" __ "#" __ "of" __ sb __ "in" __ m_list {% block("itemNum:of:inList:", 6, 10) %}
+                 | "user" __ "id" {% block("getUserId") %}
+       | "item" __ "#" __ "of" __ sb __ "in" __ m_list {% block("itemNum:of:inList:", 6, 10) %}
                  | "length" __ "of" __ m_list {% block("lineCountOfList:", 4) %}
 
 simple_reporter -> VariableName {% block("readVariable", 0) %}

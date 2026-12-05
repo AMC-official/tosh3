@@ -64,3 +64,10 @@ say 'moving'
 
 when I start as a clone
 say 'clone'
+
+while <mouse down?>
+  wait 0.1 secs
+end
+
+when this sprite touches mouse-pointer
+say 'touched'

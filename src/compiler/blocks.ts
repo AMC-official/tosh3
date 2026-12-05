@@ -62,6 +62,9 @@ export const OPS: Record<string, OpSpec> = {
 
   // ---- sound
   "playSound:": o("sound_play", A(["SOUND_MENU", "M:sound_sounds_menu:SOUND_MENU"])),
+  "changeSoundEffect:by:": o("sound_changeeffectby", A(["EFFECT", "FU:EFFECT"], ["VALUE", "n"])),
+  "setSoundEffect:to:": o("sound_seteffectto", A(["EFFECT", "FU:EFFECT"], ["VALUE", "n"])),
+  "clearSoundEffects": o("sound_cleareffects"),
   doPlaySoundAndWait: o("sound_playuntildone", A(["SOUND_MENU", "M:sound_sounds_menu:SOUND_MENU"])),
   stopAllSounds: o("sound_stopallsounds"),
   "changeVolumeBy:": o("sound_changevolumeby", A(["VOLUME", "n"])),
@@ -101,6 +104,7 @@ export const OPS: Record<string, OpSpec> = {
   doIf: o("control_if", A(["CONDITION", "b"], ["SUBSTACK", "m"])),
   doIfElse: o("control_if_else", A(["CONDITION", "b"], ["SUBSTACK", "m"], ["SUBSTACK2", "m"])),
   doUntil: o("control_repeat_until", A(["CONDITION", "b"], ["SUBSTACK", "m"])),
+  doWhile: o("control_while", A(["CONDITION", "b"], ["SUBSTACK", "m"])),
   doWaitUntil: o("control_wait_until", A(["CONDITION", "b"])),
   createCloneOf: o("control_create_clone_of", A(["CLONE_OPTION", "M:control_create_clone_of_menu:CLONE_OPTION"])),
   deleteClone: o("control_delete_this_clone"),
@@ -116,6 +120,8 @@ export const OPS: Record<string, OpSpec> = {
   mouseX: o("sensing_mousex"),
   mouseY: o("sensing_mousey"),
   soundLevel: o("sensing_loudness"),
+  setDragMode: o("sensing_setdragmode", A(["DRAG_MODE", "F:DRAG_MODE"])),
+  getUserId: o("sensing_userid"),
   timer: o("sensing_timer"),
   timerReset: o("sensing_resettimer"),
   "getAttribute:of:": o("sensing_of", A(["PROPERTY", "F:PROPERTY"], ["OBJECT", "M:sensing_of_object_menu:OBJECT"])),
@@ -151,6 +157,7 @@ export interface HatSpec { op: string; args: [name: string, kind: Kind][] }
 export const HATS: Record<string, HatSpec> = {
   whenGreenFlag: { op: "event_whenflagclicked", args: [] },
   whenClicked: { op: "event_whenthisspriteclicked", args: [] },
+  whenTouching: { op: "event_whentouchingobject", args: [["TOUCHINGOBJECTMENU", "M:sensing_touchingobjectmenu:TOUCHINGOBJECTMENU"]] },
   whenCloned: { op: "control_start_as_clone", args: [] },
   whenKeyPressed: { op: "event_whenkeypressed", args: [["KEY_OPTION", "F:KEY_OPTION"]] },
   whenSceneStarts: { op: "event_whenbackdropswitchesto", args: [["BACKDROP", "F:BACKDROP"]] },
@@ -169,6 +176,7 @@ export const DATA: Record<string, DataSpec> = {
   "hideVariable:": d("data_hidevariable", [["VARIABLE", 0, "var"]]),
   "append:toList:": d("data_addtolist", [["LIST", 1, "list"]], [["ITEM", 0, "s"]]),
   "deleteLine:ofList:": d("data_deleteoflist", [["LIST", 1, "list"]], [["INDEX", 0, "n"]]),
+  "itemNum:of:inList:": d("data_itemnumoflist", [["LIST", 1, "list"]], [["ITEM", 0, "s"]]),
   "insert:at:ofList:": d("data_insertatlist", [["LIST", 2, "list"]], [["ITEM", 0, "s"], ["INDEX", 1, "n"]]),
   "setLine:ofList:to:": d("data_replaceitemoflist", [["LIST", 1, "list"]], [["INDEX", 0, "n"], ["ITEM", 2, "s"]]),
   "getLine:ofList:": d("data_itemoflist", [["LIST", 1, "list"]], [["INDEX", 0, "n"]]),

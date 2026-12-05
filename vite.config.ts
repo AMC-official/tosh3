@@ -34,4 +34,21 @@ export default defineConfig(({ mode }) => ({
       },
     }),
   ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          codemirror: [
+            "codemirror",
+            "@codemirror/commands",
+            "@codemirror/language",
+            "@codemirror/state",
+            "@codemirror/view",
+            "@codemirror/autocomplete",
+          ],
+        },
+      },
+    },
+  },
 }))

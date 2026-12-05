@@ -18,6 +18,7 @@ replace item 1 of items with 'd'
 replace item random of items with 'e'
 say (item 1 of items)
 say (item last of items)
+say (item # of 'a' in items)
 say (item random of items)
 say (length of items)
 say <items contains 'a'?>

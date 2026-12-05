@@ -40,3 +40,6 @@ turn video on-flipped
 set video transparency to 50 %
 say (video motion on this sprite)
 say (video direction on Stage)
+set drag mode to draggable
+set drag mode to not draggable
+say (user id)

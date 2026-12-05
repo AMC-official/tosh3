@@ -26,3 +26,6 @@ change pen shade by 4
 set pen shade to 50
 change pen size by 1
 set pen size to 3
+change pitch effect by 100
+set pan effect to 50
+clear sound effects
