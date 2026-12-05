@@ -18,14 +18,14 @@
       so a module entry silently never ran. Classic scripts have no such requirement.
       The vendor bundles are copied into public/vendor/ by scripts/copy-scratch-assets.mjs.
     -->
-    <script src="/vendor/scratch-storage.js"></script>
-    <script src="/vendor/scratch-audio.js"></script>
-    <script src="/vendor/scratch-svg-renderer.js"></script>
-    <script src="/vendor/scratch-vm.js"></script>
-    <script src="/vendor/scratch-render.js"></script>
+    <script src="../vendor/scratch-storage.js"></script>
+    <script src="../vendor/scratch-audio.js"></script>
+    <script src="../vendor/scratch-svg-renderer.js"></script>
+    <script src="../vendor/scratch-vm.js"></script>
+    <script src="../vendor/scratch-render.js"></script>
     <script>
       // cache-bust: the parent loads this page with ?v=<timestamp>, so the main script is always fresh
-      document.write('<script src="/sandbox/sandbox-main.js' + location.search + '"><\/script>')
+      document.write('<script src="./sandbox-main.js' + location.search + '"><\/script>')
     </script>
   </body>
 </html>

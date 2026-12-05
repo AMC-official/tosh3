@@ -286,7 +286,7 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
       {stageError && !full && (
         <div className="-mt-2 rounded-b border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
           {stageError}{" "}
-          <a className="underline" href="/sandbox/index.html" target="_blank" rel="noreferrer">Open the stage page</a> to see its own error output.
+          <a className="underline" href={`${import.meta.env.BASE_URL}sandbox/index.html`} target="_blank" rel="noreferrer">Open the stage page</a> to see its own error output.
         </div>
       )}
       <div className={`relative ${full ? "flex min-h-0 flex-1 items-center justify-center overflow-hidden" : ""}`}>
@@ -296,7 +296,7 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
           title="stage"
           sandbox={relaxed ? "allow-scripts allow-same-origin" : "allow-scripts"}
           allow="autoplay"
-          src={`/sandbox/index.html?v=${BUILD}`}
+          src={`${import.meta.env.BASE_URL}sandbox/index.html?v=${BUILD}`}
           className={full
             ? "h-full w-full border-0 bg-black"
             : `-mt-2 aspect-[4/3] h-auto w-full max-w-[480px] border border-neutral-300 bg-surface shadow-sm ${stageError ? "rounded" : "rounded-b-lg"}`}
