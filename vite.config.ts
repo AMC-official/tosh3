@@ -18,10 +18,9 @@ export default defineConfig({
         theme_color: "#1c1c24",
         background_color: "#15151b",
         display: "standalone",
-        scope: "/",
-        start_url: "/",
         icons: [
-          { src: "tosh3-logo.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+          { src: "icons/icon-192.png", sizes: "192x192", type: "image/png" },
+          { src: "icons/icon-512.png", sizes: "512x512", type: "image/png" },
         ],
       },
       workbox: {
