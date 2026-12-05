@@ -2,7 +2,7 @@ import { useRef, useState, useEffect } from "react"
 import { EXAMPLES } from "../project/examples"
 import type { RecentEntry } from "../project/storage"
 import HelpDialog from "./HelpDialog"
-import { FlagGlyph, Icon } from "./Icons"
+import { Icon } from "./Icons"
 
 interface Props {
   dark: boolean
@@ -14,11 +14,15 @@ interface Props {
   recent: RecentEntry[]
   onOpenRecent(id: string): void
   onDeleteRecent(id: string): void
+  canUndo: boolean
+  canRedo: boolean
+  onUndo(): void
+  onRedo(): void
 }
 
 const btn = "flex items-center gap-1.5 rounded-lg bg-neutral-100 px-2.5 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-200 sm:px-3"
 
-export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, recent, onOpenRecent, onDeleteRecent }: Props) {
+export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, recent, onOpenRecent, onDeleteRecent, canUndo, canRedo, onUndo, onRedo }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [help, setHelp] = useState(false)
   const [recentOpen, setRecentOpen] = useState(false)
@@ -36,9 +40,21 @@ export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExam
     <>
       <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-surface px-2 py-2 sm:gap-3 sm:px-3">
         <div className="flex items-center gap-2">
-          <FlagGlyph className="h-6 w-6" />
-          <span className="text-base font-semibold tracking-tight sm:text-lg">tosh3</span>
+          {/* The same logo the website shows: “tosh” with an accented “3”. */}
+          <span aria-label="tosh3" className="text-lg font-extrabold tracking-tight sm:text-xl">
+            tosh<span className="text-violet-600 dark:text-violet-400">3</span>
+          </span>
           <span className="hidden text-sm text-neutral-400 sm:inline">· {projectName}</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo"
+            className={`${btn} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-neutral-100`}
+          ><Icon name="undo" className="h-4 w-4" /> <span className="hidden sm:inline">Undo</span></button>
+          <button
+            onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo"
+            className={`${btn} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-neutral-100`}
+          ><Icon name="redo" className="h-4 w-4" /> <span className="hidden sm:inline">Redo</span></button>
         </div>
         <button onClick={() => file.current?.click()} title="Open a Scratch project" aria-label="Open a Scratch project" className={btn}>
           <Icon name="folder" className="h-4 w-4" /> <span className="hidden sm:inline">Open</span>

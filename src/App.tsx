@@ -14,13 +14,15 @@ import { EXAMPLES, defaultProject, makeSprite, type SpriteKind } from "./project
 import { costumeFromFile, importSb3, importSprite3, sniffProject } from "./project/import"
 import { newId, uniqueName, type Costume, type Project, type Sound, type Target } from "./project/model"
 import { addRecent, listRecent, loadAutosave, loadRecent, removeRecent, saveAutosave, type RecentEntry } from "./project/storage"
+import { useHistory } from "./project/history"
 
 type Tab = "code" | "costumes" | "sounds"
 /** Which panel is open as a full-screen sheet on phones (always null on desktop). */
 type Pane = "stage" | "data" | null
 
 export default function App() {
-  const [project, setProject] = useState<Project>(defaultProject)
+  const [initialProject] = useState(defaultProject)
+  const { state: project, set: setProject, reset: resetProject, undo, redo, canUndo, canRedo } = useHistory<Project>(initialProject)
   const [projectName, setProjectName] = useState("Untitled")
   const [recent, setRecent] = useState<RecentEntry[]>([])
   const [selId, setSelId] = useState(() => project.targets[1].id)
@@ -67,7 +69,7 @@ export default function App() {
     let cancelled = false
     loadAutosave().then(p => {
       if (cancelled || !p) return
-      setProject(p)
+      resetProject(p)
       setSelId((p.targets.find(t => !t.isStage) ?? p.targets[0]).id)
       setRev(r => r + 1)
       setProjectName("Untitled (restored)")
@@ -103,6 +105,41 @@ export default function App() {
       document.removeEventListener("visibilitychange", onVis)
     }
   }, [])
+
+  // ---- undo / redo
+  // Every project edit goes through setProject, which records an undo step, so
+  // the history covers code, costumes, sounds, sprites and variables alike.
+  const step = (dir: "undo" | "redo") => {
+    const changed = dir === "undo" ? undo() : redo()
+    // The code editor only reloads its text when rev changes.
+    if (changed) setRev(r => r + 1)
+  }
+  const stepRef = useRef(step)
+  stepRef.current = step
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.repeat) return
+      const key = e.key.toLowerCase()
+      const isRedo = key === "y" || (key === "z" && e.shiftKey)
+      if (!isRedo && !(key === "z" && !e.shiftKey)) return
+      // Small text fields keep their own undo; everywhere else (the code
+      // editor, the stage, the sprites) this steps through the project history.
+      const tag = (e.target as HTMLElement | null)?.tagName
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return
+      e.preventDefault()
+      // Stop the code editor's own undo from running on top of this one.
+      e.stopPropagation()
+      stepRef.current(isRedo ? "redo" : "undo")
+    }
+    window.addEventListener("keydown", k, true)
+    return () => window.removeEventListener("keydown", k, true)
+  }, [])
+
+  // Keep the selection valid after undoing away a sprite.
+  useEffect(() => {
+    if (!project.targets.some(t => t.id === selId))
+      setSelId((project.targets.find(t => !t.isStage) ?? project.targets[0]).id)
+  }, [project.targets, selId])
 
   const target = project.targets.find(t => t.id === selId) ?? project.targets[0]
   const edit = (id: string, fn: (t: Target) => Target) =>
@@ -164,7 +201,7 @@ export default function App() {
         buf = await player.current!.convert(buf)
       }
       const { project: next, notes } = await importSb3(buf)
-      setProject(next)
+      resetProject(next)
       setProjectName(file.name.replace(/\.(sb3|sb2|sb)$/i, ""))
       setSelId((next.targets.find(t => !t.isStage) ?? next.targets[0]).id)
       setRev(r => r + 1)
@@ -240,7 +277,7 @@ export default function App() {
     loadRecent(id).then(next => {
       if (!next) return
       const entry = recent.find(e => e.id === id)
-      setProject(next)
+      resetProject(next)
       setProjectName(entry?.name ?? "Untitled")
       setSelId((next.targets.find(t => !t.isStage) ?? next.targets[0]).id)
       setRev(r => r + 1)
@@ -302,7 +339,7 @@ export default function App() {
         paddingLeft: "var(--safe-left)",
       }}
     >
-      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} recent={recent} onOpenRecent={openRecent} onDeleteRecent={deleteRecent} />
+      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} recent={recent} onOpenRecent={openRecent} onDeleteRecent={deleteRecent} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} />
       <div className="flex min-h-0 flex-1">
         <aside
           className={pane === "data"
