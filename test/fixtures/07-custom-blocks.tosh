@@ -1,0 +1,29 @@
+// scope: score | items
+
+define wiggle (steps)
+  turn right 15 degrees
+  move (steps) steps
+  turn left 15 degrees
+end
+
+define count (from) (to)
+  set score to (from)
+  repeat (to)
+    change score by 1
+  end
+end
+
+define pick one (which)
+  say (which)
+end
+
+define empty
+end
+
+when flag clicked
+repeat 4
+  wiggle 10
+end
+count 1 5
+pick one 'item'
+empty

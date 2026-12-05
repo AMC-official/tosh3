@@ -1,0 +1,63 @@
+// scope: score | 
+
+when flag clicked
+say 'Hello!' for 2 secs
+
+when flag clicked
+forever
+  if key space pressed? then
+    say 'Hello'
+  end
+end
+
+when flag clicked
+repeat 4
+  move 80 steps
+  turn right 90 degrees
+  wait 0.5 secs
+end
+
+when flag clicked
+set score to 0
+repeat 5
+  change score by 1
+  say (score) for 0.5 secs
+end
+
+when flag clicked
+repeat 20
+  change color effect by 25
+  wait 0.1 secs
+end
+clear graphic effects
+
+when flag clicked
+clear
+go to x: 0 y: 0
+set pen color to #e5484d
+set pen size to 3
+pen down
+repeat 60
+  move 5 steps
+  turn right 15 degrees
+  change pen hue by 4
+end
+pen up
+
+when flag clicked
+wait 1 secs
+broadcast 'go'
+
+when I receive 'go'
+say 'Got it!' for 1 secs
+
+define wiggle (steps)
+  turn right 15 degrees
+  move (steps) steps
+  turn left 15 degrees
+end
+
+when flag clicked
+repeat 4
+  wiggle 10
+end

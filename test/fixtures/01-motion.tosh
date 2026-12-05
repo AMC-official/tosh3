@@ -1,0 +1,21 @@
+// scope: | 
+
+when flag clicked
+move 10 steps
+turn right 15 degrees
+turn left 15 degrees
+point in direction 90
+point towards mouse-pointer
+go to x: 0 y: 0
+go to mouse-pointer
+glide 1.5 secs to x: 100 y: -50
+change x by 10
+set x to 0
+change y by 10
+set y to 0
+set rotation style all around
+set rotation style left-right
+if on edge, bounce
+say (x position)
+say (y position)
+say (direction)

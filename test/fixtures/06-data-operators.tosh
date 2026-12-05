@@ -1,0 +1,54 @@
+// scope: score, lives, message | items, names
+
+when flag clicked
+set score to 0
+change score by 1
+show variable score
+hide variable score
+set message to 'hello'
+say (score)
+say (message)
+add 'a' to items
+delete 1 of items
+delete last of items
+delete all of items
+insert 'b' at 1 of items
+insert 'c' at last of items
+replace item 1 of items with 'd'
+replace item random of items with 'e'
+say (item 1 of items)
+say (item last of items)
+say (item random of items)
+say (length of items)
+say <items contains 'a'?>
+show list items
+hide list items
+say (score + 1)
+say (score - 1)
+say (score * 2)
+say (score / 2)
+say (score mod 2)
+say (round 1.5)
+say (abs of -2)
+say (floor of 1.5)
+say (ceiling of 1.5)
+say (sqrt of 16)
+say (sin of 0)
+say (cos of 0)
+say (tan of 0)
+say (asin of 1)
+say (acos of 1)
+say (atan of 1)
+say (ln of 1)
+say (log of 10)
+say (pick random 1 to 10)
+say (join 'a' 'b')
+say (letter 1 of 'abc')
+say (length of 'abc')
+say <score < 1>
+say <score > 1>
+say <score = 1>
+say <score = 'one'>
+say <key space pressed? and mouse down?>
+say <key space pressed? or mouse down?>
+say <not mouse down?>

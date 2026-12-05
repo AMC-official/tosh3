@@ -1,0 +1,31 @@
+// scope: | 
+
+when flag clicked
+say 'Hello!'
+say 'Hello!' for 2 secs
+think 'Hmm'
+think 'Hmm' for 2 secs
+show
+hide
+switch costume to 'costume1'
+next costume
+switch backdrop to 'backdrop1'
+switch backdrop to 'backdrop1' and wait
+next backdrop
+change color effect by 25
+set fisheye effect to 50
+set whirl effect to 10
+set pixelate effect to 10
+set mosaic effect to 10
+set brightness effect to 50
+set ghost effect to 50
+clear graphic effects
+change size by 10
+set size to 50 %
+go to front
+go back 1 layers
+say (costume #)
+say (costume name of Stage)
+say (backdrop #)
+say (backdrop name)
+say (size)

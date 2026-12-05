@@ -1,0 +1,28 @@
+// scope: | 
+
+when flag clicked
+play sound 'Meow'
+play sound 'Meow' until done
+stop all sounds
+change volume by -10
+set volume to 100 %
+say (volume)
+play drum 1 for 0.25 beats
+rest for 0.25 beats
+play note 60 for 0.5 beats
+set instrument to 1
+change tempo by 10
+set tempo to 120 bpm
+say (tempo)
+clear
+stamp
+pen down
+pen up
+set pen color to #e5484d
+set pen color to red
+change pen hue by 4
+set pen hue to 50
+change pen shade by 4
+set pen shade to 50
+change pen size by 1
+set pen size to 3

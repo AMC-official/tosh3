@@ -1,0 +1,42 @@
+// scope: | 
+
+when flag clicked
+say <touching mouse-pointer?>
+say <touching edge?>
+say <touching 'Sprite2'?>
+say <touching color #ff0000?>
+say <color #ff0000 is touching #00ff00?>
+say (distance to mouse-pointer)
+say (distance to 'Sprite2')
+ask 'What is your name?' and wait
+say (answer)
+say <mouse down?>
+say (mouse x)
+say (mouse y)
+say <key space pressed?>
+say <key a pressed?>
+say (loudness)
+say (timer)
+reset timer
+say (current year)
+say (current month)
+say (current date)
+say (current day of week)
+say (current hour)
+say (current minute)
+say (current second)
+say (days since 2000)
+say (username)
+say (x position of Stage)
+say (y position of Stage)
+say (direction of Stage)
+say (volume of Stage)
+say (costume # of Stage)
+say (size of Stage)
+say (backdrop name of Stage)
+turn video on
+turn video off
+turn video on-flipped
+set video transparency to 50 %
+say (video motion on this sprite)
+say (video direction on Stage)

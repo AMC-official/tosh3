@@ -1,0 +1,66 @@
+// scope: | 
+
+when flag clicked
+wait 1 secs
+repeat 4
+  move 10 steps
+end
+forever
+  turn right 15 degrees
+end
+repeat until key space pressed?
+  wait 0.1 secs
+end
+if <key space pressed?> then
+  say 'yes'
+end
+if <mouse down?> then
+  say 'a'
+else
+  say 'b'
+end
+if not mouse down? then
+  say 'c'
+else
+  if <key a pressed?> then
+    say 'd'
+  else
+    say 'e'
+  end
+end
+wait until <timer > 5>
+broadcast 'go'
+broadcast 'go' and wait
+create clone of myself
+create clone of 'Sprite2'
+delete this clone
+stop all
+stop this script
+stop other scripts in sprite
+
+when I receive 'go'
+say 'got it'
+
+when this sprite clicked
+say 'clicked'
+
+when space key pressed
+say 'space'
+
+when up arrow key pressed
+say 'up'
+
+when backdrop switches to 'backdrop1'
+say 'scene'
+
+when loudness > 10
+say 'loud'
+
+when timer > 10
+say 'time'
+
+when video motion > 10
+say 'moving'
+
+when I start as a clone
+say 'clone'

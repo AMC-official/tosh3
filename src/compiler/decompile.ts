@@ -78,7 +78,10 @@ class Decompiler {
   }
   private fieldUpper(b: Json, name: string): string {
     const v = this.fieldVal(b, name).toLowerCase()
-    return v === "dayofweek" ? "day of week" : v // the compiler upper-cased these and removed spaces
+    // The compiler upper-cased these menu values and removed their spaces; put them back as words.
+    if (v === "dayofweek") return "day of week"
+    if (v === "videomotion") return "video motion"
+    return v
   }
   private varName(id: unknown, fallback: unknown): string {
     return this.varNames.get(String(id)) ?? sanitizeIdent(String(fallback ?? "var"))
