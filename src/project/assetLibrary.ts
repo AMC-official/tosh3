@@ -25,6 +25,12 @@ export const LIBRARY_CDN = "https://cdn.jsdelivr.net/npm/scratch-gui@5.3.0/dist/
 
 const assetCache = new Map<string, string>()
 
+const TRADEMARKED_PREFIXES = ["cat", "giga", "gobo", "nano", "pico", "tera"]
+function isTrademarkedName(name: string): boolean {
+  const n = (name || "").toLowerCase()
+  return TRADEMARKED_PREFIXES.some(p => n.startsWith(p))
+}
+
 function mimeFor(md5ext: string): string {
   const ext = md5ext.split(".").pop()?.toLowerCase() || ""
   if (ext === "svg") return "image/svg+xml"
@@ -173,6 +179,7 @@ export async function loadLibrary(kind?: AssetKind): Promise<AssetEntry[]> {
     jobs.push((async () => {
       const data = await fetchJson<any[]>(`${LIBRARY_CDN}/costumes.json`)
       for (const e of data) {
+        if (isTrademarkedName(e.name)) continue
         out.push({
           id: `costume:${e.assetId}`,
           kind: "costume",
@@ -189,6 +196,7 @@ export async function loadLibrary(kind?: AssetKind): Promise<AssetEntry[]> {
     jobs.push((async () => {
       const data = await fetchJson<any[]>(`${LIBRARY_CDN}/backdrops.json`)
       for (const e of data) {
+        if (isTrademarkedName(e.name)) continue
         out.push({
           id: `backdrop:${e.assetId}`,
           kind: "backdrop",
@@ -205,6 +213,7 @@ export async function loadLibrary(kind?: AssetKind): Promise<AssetEntry[]> {
     jobs.push((async () => {
       const data = await fetchJson<any[]>(`${LIBRARY_CDN}/sprites.json`)
       for (const e of data) {
+        if (isTrademarkedName(e.name)) continue
         const thumbMd5 = e.costumes?.[0]?.md5ext
         out.push({
           id: `sprite:${e.name}`,
@@ -222,6 +231,7 @@ export async function loadLibrary(kind?: AssetKind): Promise<AssetEntry[]> {
     jobs.push((async () => {
       const data = await fetchJson<any[]>(`${LIBRARY_CDN}/sounds.json`)
       for (const e of data) {
+        if (isTrademarkedName(e.name)) continue
         out.push({
           id: `sound:${e.assetId}`,
           kind: "sound",

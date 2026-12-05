@@ -23,7 +23,7 @@ interface Props {
 
 // real thumbnails for the built-in sprites
 const THUMB: Partial<Record<SpriteKind, string>> = Object.fromEntries(
-  (["Cat", "Ball", "Turtle"] as SpriteKind[]).map(k => [k, makeSprite(k, k).costumes[0].dataUrl]),
+  (["Turtle", "Ball"] as SpriteKind[]).map(k => [k, makeSprite(k, k).costumes[0].dataUrl]),
 )
 
 const tool = "flex items-center gap-1 rounded-lg bg-neutral-100 px-2 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40"
