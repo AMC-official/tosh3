@@ -9,7 +9,7 @@
     "predev": "node scripts/copy-scratch-assets.mjs",
     "grammar": "nearleyc src/lang/tosh.ne -o src/lang/tosh.js",
     "dev": "npm run grammar && vite",
-    "build": "npm run grammar && tsc --noEmit && vite build",
+    "build": "npm run grammar && tsc --noEmit && vite build && node scripts/copy-docs.mjs",
     "test": "node scripts/test.mjs",
     "preview": "vite preview",
     "tauri": "tauri"
