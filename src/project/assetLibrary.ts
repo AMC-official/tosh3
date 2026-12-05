@@ -11,6 +11,8 @@ export interface AssetEntry {
   tags: string[]
   /** Thumbnail URL (asset CDN) or empty for sounds. */
   thumb: string
+  /** Direct CDN URL for previewing (sounds). */
+  previewUrl?: string
   /** Builds a fresh copy of the asset (fetches the file from Scratch's CDN). */
   make: () => Promise<Costume | Sound | Target>
 }
@@ -111,63 +113,74 @@ export async function loadLibrary(kind?: AssetKind): Promise<AssetEntry[]> {
   const key = kind || "all"
   if (cache.has(key)) return cache.get(key)!
   const out: AssetEntry[] = []
+  const jobs: Promise<void>[] = []
   if (!kind || kind === "costume") {
-    const data = await fetchJson<any[]>(`${LIBRARY_CDN}/costumes.json`)
-    for (const e of data) {
-      out.push({
-        id: `costume:${e.assetId}`,
-        kind: "costume",
-        name: e.name,
-        category: "Costumes",
-        tags: e.tags || [],
-        thumb: `${ASSET_CDN}/${e.md5ext}/get/`,
-        make: costumeFromLib(e),
-      })
-    }
+    jobs.push((async () => {
+      const data = await fetchJson<any[]>(`${LIBRARY_CDN}/costumes.json`)
+      for (const e of data) {
+        out.push({
+          id: `costume:${e.assetId}`,
+          kind: "costume",
+          name: e.name,
+          category: "Costumes",
+          tags: e.tags || [],
+          thumb: `${ASSET_CDN}/${e.md5ext}/get/`,
+          make: costumeFromLib(e),
+        })
+      }
+    })())
   }
   if (!kind || kind === "backdrop") {
-    const data = await fetchJson<any[]>(`${LIBRARY_CDN}/backdrops.json`)
-    for (const e of data) {
-      out.push({
-        id: `backdrop:${e.assetId}`,
-        kind: "backdrop",
-        name: e.name,
-        category: "Backdrops",
-        tags: e.tags || [],
-        thumb: `${ASSET_CDN}/${e.md5ext}/get/`,
-        make: costumeFromLib(e),
-      })
-    }
+    jobs.push((async () => {
+      const data = await fetchJson<any[]>(`${LIBRARY_CDN}/backdrops.json`)
+      for (const e of data) {
+        out.push({
+          id: `backdrop:${e.assetId}`,
+          kind: "backdrop",
+          name: e.name,
+          category: "Backdrops",
+          tags: e.tags || [],
+          thumb: `${ASSET_CDN}/${e.md5ext}/get/`,
+          make: costumeFromLib(e),
+        })
+      }
+    })())
   }
   if (!kind || kind === "sprite") {
-    const data = await fetchJson<any[]>(`${LIBRARY_CDN}/sprites.json`)
-    for (const e of data) {
-      const thumbMd5 = e.costumes?.[0]?.md5ext
-      out.push({
-        id: `sprite:${e.name}`,
-        kind: "sprite",
-        name: e.name,
-        category: "Sprites",
-        tags: e.tags || [],
-        thumb: thumbMd5 ? `${ASSET_CDN}/${thumbMd5}/get/` : "",
-        make: spriteFromLib(e),
-      })
-    }
+    jobs.push((async () => {
+      const data = await fetchJson<any[]>(`${LIBRARY_CDN}/sprites.json`)
+      for (const e of data) {
+        const thumbMd5 = e.costumes?.[0]?.md5ext
+        out.push({
+          id: `sprite:${e.name}`,
+          kind: "sprite",
+          name: e.name,
+          category: "Sprites",
+          tags: e.tags || [],
+          thumb: thumbMd5 ? `${ASSET_CDN}/${thumbMd5}/get/` : "",
+          make: spriteFromLib(e),
+        })
+      }
+    })())
   }
   if (!kind || kind === "sound") {
-    const data = await fetchJson<any[]>(`${LIBRARY_CDN}/sounds.json`)
-    for (const e of data) {
-      out.push({
-        id: `sound:${e.assetId}`,
-        kind: "sound",
-        name: e.name,
-        category: "Sounds",
-        tags: e.tags || [],
-        thumb: "",
-        make: soundFromLib(e),
-      })
-    }
+    jobs.push((async () => {
+      const data = await fetchJson<any[]>(`${LIBRARY_CDN}/sounds.json`)
+      for (const e of data) {
+        out.push({
+          id: `sound:${e.assetId}`,
+          kind: "sound",
+          name: e.name,
+          category: "Sounds",
+          tags: e.tags || [],
+          thumb: "",
+          previewUrl: `${ASSET_CDN}/${e.md5ext}/get/`,
+          make: soundFromLib(e),
+        })
+      }
+    })())
   }
+  await Promise.all(jobs)
   cache.set(key, out)
   return out
 }

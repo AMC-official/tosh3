@@ -35,12 +35,9 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
   const menu = useRef<HTMLDivElement>(null)
   const sel = targets.find(t => t.id === selected)
 
-  useEffect(() => {
-    if (!open) return
-    const h = (e: MouseEvent) => !menu.current?.contains(e.target as Node) && setOpen(false)
-    window.addEventListener("mousedown", h)
-    return () => window.removeEventListener("mousedown", h)
-  }, [open])
+  // Dismiss by clicking the backdrop instead of mousedown-outside, so that
+  // scrolling a parent container's scrollbar doesn't close the menu.
+  // (No effect needed.)
 
   return (
     <div
@@ -57,7 +54,9 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
             <Icon name="plus" className="h-4 w-4" /> Add sprite
           </button>
           {open && (
-            <div className="absolute right-0 z-20 mt-1 w-52 overflow-hidden rounded-lg border border-neutral-200 bg-surface py-1 shadow-lg">
+            <>
+              <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
+              <div className="absolute right-0 z-30 mt-1 max-h-72 w-52 overflow-y-auto overflow-x-hidden rounded-lg border border-neutral-200 bg-surface py-1 shadow-lg">
               {SPRITE_KINDS.map(k => (
                 <button key={k} onClick={() => { onAdd(k); setOpen(false) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-violet-50">
                   {THUMB[k] ? <img src={THUMB[k]} alt="" className="h-6 w-6 object-contain" /> : <Icon name="palette" className="h-6 w-6 text-violet-600" />}{k === "Empty (paint)" ? "Paint a new sprite" : k}
@@ -72,6 +71,7 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
                 </button>
               )}
             </div>
+            </>
           )}
           <input
             ref={file} type="file" hidden accept=".sprite3,image/*"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type { AssetEntry, AssetKind } from "../project/assetLibrary"
 import { loadLibrary, kindCategory, ASSET_CATEGORIES } from "../project/assetLibrary"
 import { Icon } from "./Icons"
@@ -13,10 +13,26 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
   const [entries, setEntries] = useState<AssetEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const handleClose = () => { stopAudio(); onClose() }
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("All")
   const [adding, setAdding] = useState<string | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) { try { audioRef.current.pause() } catch {} }
+    }
+  }, [])
+
+  const stopAudio = () => {
+    if (audioRef.current) {
+      try { audioRef.current.pause(); audioRef.current.currentTime = 0 } catch {}
+      audioRef.current = null
+    }
+    setPlaying(null)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -30,7 +46,7 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
   }, [kindFilter])
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") handleClose() }
     window.addEventListener("keydown", h)
     return () => window.removeEventListener("keydown", h)
   }, [onClose])
@@ -54,31 +70,24 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
     try { await onAdd(entry) } finally { setAdding(null) }
   }
 
-  const handlePlay = async (entry: AssetEntry) => {
-    if (playing) return
+  const handlePlay = (entry: AssetEntry) => {
+    if (playing) { stopAudio(); return }
+    const url = entry.previewUrl
+    if (!url) return
+    const audio = new Audio(url)
+    audioRef.current = audio
     setPlaying(entry.id)
-    try {
-      const made = await entry.make()
-      const url = (made as any).dataUrl
-      if (url) {
-        const audio = new Audio(url)
-        audio.onended = () => setPlaying(null)
-        audio.onerror = () => setPlaying(null)
-        await audio.play()
-      } else {
-        setPlaying(null)
-      }
-    } catch {
-      setPlaying(null)
-    }
+    audio.onended = () => { audioRef.current = null; setPlaying(null) }
+    audio.onerror = () => { audioRef.current = null; setPlaying(null) }
+    audio.play().catch(() => { audioRef.current = null; setPlaying(null) })
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={handleClose}>
       <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
           <h2 className="text-lg font-bold text-neutral-800">Asset library (Scratch)</h2>
-          <button onClick={onClose} className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-100" aria-label="Close">
+          <button onClick={handleClose} className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-100" aria-label="Close">
             <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
@@ -150,7 +159,7 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
           )}
         </div>
         <div className="border-t border-neutral-100 px-4 py-2 text-xs text-neutral-400">
-          {loading ? "Fetching from Scratch's CDN…" : `${filtered.length} of ${entries.length} assets shown · Official Scratch assets (MIT license)`}
+          {loading ? "Fetching from Scratch's CDN…" : `${filtered.length} of ${entries.length} assets shown · Official Scratch assets (Creative Commons)`}
         </div>
       </div>
     </div>
