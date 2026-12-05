@@ -553,7 +553,7 @@ export default function App() {
         >
           {sheetBar("Stage & sprites")}
           <div className="p-3 pb-20 lg:p-0 lg:pb-0">
-            <Player ref={player} onReady={showStage} onRun={run} onFullscreen={setStageFs} watchers={watchers} middle={<SpriteInfo target={target} onPatch={patchTarget} />} />
+            <Player ref={player} onReady={showStage} onRun={run} onFullscreen={setStageFs} watchers={watchers} middle={<SpriteInfo target={target} onPatch={patchTarget} onDelete={target.isStage ? undefined : () => deleteSprite(target.id)} />} />
             <SpriteSelector
               targets={project.targets} selected={target.id}
               onSelect={pickSprite} onAdd={addSprite} onUpload={uploadSprite} onDelete={deleteSprite}

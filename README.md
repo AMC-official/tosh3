@@ -1,10 +1,10 @@
 # Tosh3
 
-[![Release](https://img.shields.io/badge/release-v0.5.0%20alpha-purple)](https://github.com/AMC-official/tosh3/releases)
+[![Release](https://img.shields.io/badge/release-v0.6.0%20alpha-purple)](https://github.com/AMC-official/tosh3/releases)
 [![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-> **v0.5.0 alpha** — the compiler now has a round-trip test suite (`npm test`, and in CI on every pull request): it compiles each fixture to Scratch blocks, decompiles it back to Tosh and compiles it again, so a block that the reverse path can no longer express fails the build instead of vanishing with a console warning. It already caught one (`when video motion > 10`). Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
+> **v0.6.0 alpha** — the compiler now has a round-trip test suite (`npm test`, and in CI on every pull request): it compiles each fixture to Scratch blocks, decompiles it back to Tosh and compiles it again, so a block that the reverse path can no longer express fails the build instead of vanishing with a console warning. It already caught one (`when video motion > 10`). Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
 >
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.

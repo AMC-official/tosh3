@@ -6,7 +6,7 @@ const svgCostume = (name: string, svg: string, w: number, h: number): Costume =>
 })
 
 const ball = `<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><circle cx="30" cy="30" r="27" fill="#e5484d" stroke="#a62b30" stroke-width="3"/><path d="M12 22 q8 -12 22 -10" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/></svg>`
-const turtle = `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40"><path d="M0 0 L50 20 L0 40 L12 20Z" fill="#4c97ff" stroke="#3373cc" stroke-width="2"/></svg>`
+const turtle = `<svg xmlns="http://www.w3.org/2000/svg" width="50" height="40" viewBox="0 0 50 40"><title>Blue Turtle</title><desc>Purple arrow sprite (default)</desc><path d="M0 0 L50 20 L0 40 L12 20Z" fill="#7c3aed" stroke="#5b21b6" stroke-width="2"/></svg>`
 const backdrop = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360"><rect width="480" height="360" fill="#fff"/></svg>`
 
 export const SPRITE_KINDS = ["Turtle", "Ball", "Empty (paint)"] as const

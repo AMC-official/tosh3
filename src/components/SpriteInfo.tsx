@@ -3,7 +3,7 @@ import type { Target } from "../project/model"
 
 import { Icon } from "./Icons"
 
-interface Props { target: Target; onPatch(p: Partial<Target>): void }
+interface Props { target: Target; onPatch(p: Partial<Target>): void; onDelete?(): void }
 
 const box = "h-9 w-full rounded-full border border-neutral-300 bg-surface px-3 text-center text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
 const label = "text-sm font-medium text-neutral-600"
@@ -48,7 +48,7 @@ const Eye = ({ open }: { open: boolean }) => (
 )
 
 /** Sprite properties between the stage and the console (name, position, visibility, size, direction). */
-export default function SpriteInfo({ target, onPatch }: Props) {
+export default function SpriteInfo({ target, onPatch, onDelete }: Props) {
   if (target.isStage)
     return <div className="rounded-lg border border-neutral-200 bg-surface px-3 py-2 text-sm text-neutral-600">Stage — backdrops are in the <b>Backdrops</b> tab.</div>
   return (
@@ -56,6 +56,13 @@ export default function SpriteInfo({ target, onPatch }: Props) {
       <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <span className={label}>Sprite</span>
         <input className={`${box} min-w-[6rem] flex-1 !text-left`} value={target.name} onChange={e => onPatch({ name: e.target.value })} />
+        {onDelete && !target.isStage && (
+          <button
+            type="button" title="Delete sprite" aria-label="Delete sprite"
+            onClick={onDelete}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-red-300 bg-surface text-red-600 hover:bg-red-50 active:bg-red-100"
+          ><Icon name="close" className="h-4 w-4" /></button>
+        )}
         <div className="flex w-full items-center gap-3 sm:contents">
           <div className="flex items-center gap-1.5">
             <span className={`${label} flex items-center gap-1`} title="x position"><Icon name="arrowH" className="h-4 w-4" /> x</span>
