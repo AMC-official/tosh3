@@ -9,6 +9,8 @@
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.
 
+**Try it in your browser:** https://amc-official.github.io/tosh3/
+
 Tosh3 is a text-to-Scratch IDE: you write Scratch programs as text, and Tosh3 compiles them into a real
 `.sb3` project and runs it on the Scratch VM in a sandboxed stage.
 
