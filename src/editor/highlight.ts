@@ -18,6 +18,14 @@ interface Tok { type: string; text: string; offset: number }
 const WORD = new Set(["symbol", "iden"])
 const INFIX = new Set(["+", "-", "*", "/", "=", "mod", "and", "or"])
 
+/** Allowed words for menu-valued gaps, so the highlighter can tell ambiguous blocks apart. */
+const LOOKS_EFFECTS = new Set(["color", "fisheye", "whirl", "pixelate", "mosaic", "brightness", "ghost"])
+const SOUND_EFFECTS = new Set(["pitch", "pan", "_"])
+const MENU_VALUES: Record<string, (toks: Tok[]) => boolean> = {
+  m_effect: toks => toks.length === 1 && LOOKS_EFFECTS.has(toks[0].text),
+  m_soundEffect: toks => toks.length === 1 && SOUND_EFFECTS.has(toks[0].text),
+}
+
 function tokenize(text: string): Tok[] {
   const out: Tok[] = []
   try {
@@ -42,6 +50,10 @@ function match(w: Tok[], i: number, p: Pattern) {
       let j = pos + 1
       while (j < w.length && j <= pos + 12 && w[j].text !== next) j++
       if (j >= w.length || w[j].text !== next) return null
+      // validate menu-valued gaps so ambiguous blocks (e.g. pitch vs. color effect)
+      // colour according to the actual menu word instead of the first matching rule
+      const nt = (p.items[k] as any).nt
+      if (nt && MENU_VALUES[nt] && !MENU_VALUES[nt](w.slice(pos, j))) return null
       gaps.push([pos, j])
       pos = j
     }

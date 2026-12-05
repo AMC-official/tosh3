@@ -7,7 +7,7 @@
 import grammar from "./tosh.js"
 import { blockInfo } from "./scratch-blocks"
 
-export interface Item { lit?: string; gap?: boolean }
+export interface Item { lit?: string; gap?: boolean; nt?: string }
 export interface Pattern {
   cat: string
   items: Item[]
@@ -72,7 +72,7 @@ for (const r of rules) {
       if (s === "_" || s === "__") continue
       if (s === "mouth") { mouth = true; continue }
       if (s === "elsemouth") { elseMouth = true; continue }
-      if (!items.length || !items[items.length - 1].gap) items.push({ gap: true })
+      if (!items.length || !items[items.length - 1].gap) items.push({ gap: true, nt: s })
     }
   }
   while (items.length && items[items.length - 1].gap) items.pop() // trailing gaps carry no info

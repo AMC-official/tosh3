@@ -20,7 +20,7 @@ export const BLOCK_HELP: Record<string, string> = {
   "go to x: 10 y: 10": "Jumps straight to a position on the stage.",
   "go to 'hello'": "Jumps to a sprite or the mouse pointer.",
   "glide 10 secs to x: 10 y: 10": "Slides to a position over that many seconds.",
-  "glide 1 secs to 'hello'": "Slides to a sprite or the mouse pointer over that many seconds.",
+  "glide 10 secs to 'hello'": "Slides to a sprite or the mouse pointer over that many seconds.",
   "change x by 10": "Moves horizontally by that many pixels.",
   "set x to 10": "Sets the x position.",
   "change y by 10": "Moves vertically by that many pixels.",
