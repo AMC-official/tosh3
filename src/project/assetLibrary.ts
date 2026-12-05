@@ -22,6 +22,18 @@ export const LIBRARY_CDN = "https://cdn.jsdelivr.net/npm/scratch-gui@5.3.0/dist/
 
 const assetCache = new Map<string, string>()
 
+function mimeFor(md5ext: string): string {
+  const ext = md5ext.split(".").pop()?.toLowerCase() || ""
+  if (ext === "svg") return "image/svg+xml"
+  if (ext === "png") return "image/png"
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg"
+  if (ext === "gif") return "image/gif"
+  if (ext === "wav") return "audio/wav"
+  if (ext === "mp3") return "audio/mpeg"
+  if (ext === "ogg") return "audio/ogg"
+  return "application/octet-stream"
+}
+
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader()
@@ -36,7 +48,8 @@ export async function fetchAssetDataUrl(md5ext: string): Promise<string> {
   const res = await fetch(`${ASSET_CDN}/${md5ext}/get/`)
   if (!res.ok) throw new Error(`Asset HTTP ${res.status} for ${md5ext}`)
   const blob = await res.blob()
-  const url = await blobToDataUrl(blob)
+  const typed = new Blob([await blob.arrayBuffer()], { type: mimeFor(md5ext) })
+  const url = await blobToDataUrl(typed)
   assetCache.set(md5ext, url)
   return url
 }

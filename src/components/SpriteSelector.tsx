@@ -56,7 +56,8 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
           {open && (
             <>
               <div className="fixed inset-0 z-20" onClick={() => setOpen(false)} />
-              <div className="absolute right-0 z-30 mt-1 max-h-72 w-52 overflow-y-auto overflow-x-hidden rounded-lg border border-neutral-200 bg-surface py-1 shadow-lg">
+              {/* Desktop: dropdown */}
+              <div className="absolute right-0 z-30 mt-1 hidden max-h-72 w-52 overflow-y-auto overflow-x-hidden rounded-lg border border-neutral-200 bg-surface py-1 shadow-lg lg:block">
               {SPRITE_KINDS.map(k => (
                 <button key={k} onClick={() => { onAdd(k); setOpen(false) }} className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-violet-50">
                   {THUMB[k] ? <img src={THUMB[k]} alt="" className="h-6 w-6 object-contain" /> : <Icon name="palette" className="h-6 w-6 text-violet-600" />}{k === "Empty (paint)" ? "Paint a new sprite" : k}
@@ -70,6 +71,30 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
                   <Icon name="library" className="h-6 w-6 p-0.5 text-violet-600" />From asset library…
                 </button>
               )}
+            </div>
+            {/* Mobile: centered modal */}
+            <div className="fixed inset-0 z-30 flex items-center justify-center p-4 lg:hidden" onClick={() => setOpen(false)}>
+              <div className="w-full max-w-xs overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-xl" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+                  <span className="text-sm font-semibold text-neutral-800">Add sprite</span>
+                  <button onClick={() => setOpen(false)} className="rounded-full p-1 text-neutral-500 hover:bg-neutral-100" aria-label="Close"><Icon name="close" className="h-4 w-4" /></button>
+                </div>
+                <div className="max-h-[60vh] overflow-y-auto py-1">
+                  {SPRITE_KINDS.map(k => (
+                    <button key={k} onClick={() => { onAdd(k); setOpen(false) }} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-violet-50">
+                      {THUMB[k] ? <img src={THUMB[k]} alt="" className="h-6 w-6 object-contain" /> : <Icon name="palette" className="h-6 w-6 text-violet-600" />}{k === "Empty (paint)" ? "Paint a new sprite" : k}
+                    </button>
+                  ))}
+                  <button onClick={() => { file.current?.click(); setOpen(false) }} className="flex w-full items-center gap-2 border-t border-neutral-100 px-4 py-2.5 text-left text-sm hover:bg-violet-50">
+                    <Icon name="upload" className="h-6 w-6 p-0.5 text-violet-600" />Upload sprite / image…
+                  </button>
+                  {onOpenLibrary && (
+                    <button onClick={() => { onOpenLibrary(); setOpen(false) }} className="flex w-full items-center gap-2 border-t border-neutral-100 px-4 py-2.5 text-left text-sm hover:bg-violet-50">
+                      <Icon name="library" className="h-6 w-6 p-0.5 text-violet-600" />From asset library…
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
             </>
           )}

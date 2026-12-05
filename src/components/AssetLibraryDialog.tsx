@@ -71,9 +71,14 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
   }
 
   const handlePlay = (entry: AssetEntry) => {
-    if (playing) { stopAudio(); return }
     const url = entry.previewUrl
     if (!url) return
+    // Stop any currently playing preview first.
+    if (audioRef.current) {
+      try { audioRef.current.pause(); audioRef.current.currentTime = 0 } catch {}
+      audioRef.current = null
+    }
+    if (playing === entry.id) { setPlaying(null); return }
     const audio = new Audio(url)
     audioRef.current = audio
     setPlaying(entry.id)
