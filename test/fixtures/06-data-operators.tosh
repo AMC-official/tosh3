@@ -21,6 +21,7 @@ say (item last of items)
 say (item # of 'a' in items)
 say (item random of items)
 say (length of items)
+say (contents of items)
 say <items contains 'a'?>
 show list items
 hide list items

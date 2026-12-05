@@ -1,4 +1,4 @@
-// scope: | 
+// scope: i | 
 
 when flag clicked
 wait 1 secs
@@ -67,6 +67,10 @@ say 'clone'
 
 while <mouse down?>
   wait 0.1 secs
+end
+
+repeat 3 with i
+  say (i)
 end
 
 when this sprite touches mouse-pointer

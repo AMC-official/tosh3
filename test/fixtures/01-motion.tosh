@@ -2,6 +2,7 @@
 
 when flag clicked
 move 10 steps
+glide 1 secs to mouse-pointer
 turn right 15 degrees
 turn left 15 degrees
 point in direction 90

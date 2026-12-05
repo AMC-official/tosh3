@@ -440,6 +440,7 @@ elsemouth -> %NL script %NL else   {% select(1) %}
 
 block -> "repeat" __ n _ mouth                         {% block("doRepeat", 2, 4) %}
        | "while" __ b _ mouth                            {% block("doWhile", 2, 4) %}
+       | "repeat" __ n __ "with" __ m_var _ mouth         {% block("doForEach", 2, 6, 8) %}
        | "if" __ b __ "then" _ mouth                   {% block("doIf", 2, 6) %}
        | "if" __ b __ "then" _ elsemouth mouth         {% block("doIfElse", 2, 6, 7) %}
        | "forever" _ mouth                             {% block("doForever", 2) %}
@@ -452,6 +453,7 @@ block -> "move" __ n __ "steps" {% block("forward:", 2) %}
        | "point" __ "towards" __ m_spriteOrMouse {% block("pointTowards:", 4) %}
        | "go" __ "to" __ "x:" __ n __ "y:" __ n {% block("gotoX:y:", 6, 10) %}
        | "go" __ "to" __ m_location {% block("gotoSpriteOrMouse:", 4) %}
+       | "glide" __ n __ "secs" __ "to" __ m_spriteOrMouse {% block("glideSecs:to:", 2, 8) %}
        | "glide" __ n __ "secs" __ "to" __ "x:" __ n __ "y:" __ n {% block("glideSecs:toX:y:elapsed:from:", 2, 10, 14) %}
        | "change" __ "x" __ "by" __ n {% block("changeXposBy:", 6) %}
        | "set" __ "x" __ "to" __ n {% block("xpos:", 6) %}
@@ -555,6 +557,7 @@ simple_reporter -> "mouse" __ "x" {% block("mouseX") %}
                  | "user" __ "id" {% block("getUserId") %}
        | "item" __ "#" __ "of" __ sb __ "in" __ m_list {% block("itemNum:of:inList:", 6, 10) %}
                  | "length" __ "of" __ m_list {% block("lineCountOfList:", 4) %}
+                 | "contents" __ "of" __ m_list {% block("contentsOfList:", 4) %}
 
 simple_reporter -> VariableName {% block("readVariable", 0) %}
 

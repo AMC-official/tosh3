@@ -7,6 +7,7 @@ export const BLOCK_HELP: Record<string, string> = {
   "when backdrop switches to 'hello'": "Hat: runs when the stage switches to that backdrop.",
   "when loudness > 10": "Hat: runs when a sensor passes the threshold.",
   "when I receive 'hello'": "Hat: runs when that broadcast message is sent.",
+  "when this sprite touches 'hello'": "Hat: runs when this sprite touches another sprite, the edge or the mouse pointer.",
   "broadcast 'hello'": "Sends a message to every sprite, then carries on.",
   "broadcast 'hello' and wait": "Sends a message and waits for its scripts to finish.",
 
@@ -19,6 +20,7 @@ export const BLOCK_HELP: Record<string, string> = {
   "go to x: 10 y: 10": "Jumps straight to a position on the stage.",
   "go to 'hello'": "Jumps to a sprite or the mouse pointer.",
   "glide 10 secs to x: 10 y: 10": "Slides to a position over that many seconds.",
+  "glide 1 secs to 'hello'": "Slides to a sprite or the mouse pointer over that many seconds.",
   "change x by 10": "Moves horizontally by that many pixels.",
   "set x to 10": "Sets the x position.",
   "change y by 10": "Moves vertically by that many pixels.",
@@ -63,6 +65,9 @@ export const BLOCK_HELP: Record<string, string> = {
   "set instrument to 10": "Chooses the instrument used by notes.",
   "change volume by 10": "Changes this sprite's volume.",
   "set volume to 10 %": "Sets this sprite's volume.",
+  "change pitch effect by 10": "Changes a sound effect (pitch or pan) by an amount.",
+  "set pitch effect to 10": "Sets a sound effect (pitch or pan) to a value.",
+  "clear sound effects": "Resets every sound effect.",
   "change tempo by 10": "Changes the tempo.",
   "set tempo to 10 bpm": "Sets the tempo in beats per minute.",
   "volume": "Reporter: the current volume.",
@@ -84,6 +89,8 @@ export const BLOCK_HELP: Record<string, string> = {
   // control
   "when I start as a clone": "Hat: runs inside a freshly created clone.",
   "repeat 10": "C-block: runs the body that many times. Close it with end.",
+  "while <>": "C-block: repeats the body while the condition is true. Close it with end.",
+  "repeat 10 with @var": "C-block: runs the body that many times, setting @var to 1, 2, …. Close it with end.",
   "if <> then": "C-block: runs the body when the condition is true. Close it with end.",
   "forever": "C-block: repeats the body until the project is stopped. Close it with end.",
   "repeat until <>": "C-block: repeats the body until the condition becomes true.",
@@ -109,6 +116,8 @@ export const BLOCK_HELP: Record<string, string> = {
   "current year": "Reporter: part of the current date or time.",
   "days since 2000": "Reporter: days since 1 January 2000.",
   "username": "Reporter: the Scratch username (empty here).",
+  "set drag mode to draggable": "Lets the sprite be dragged with the mouse (or not).",
+  "user id": "Reporter: the id of the signed-in user (empty here).",
   "ask 'hello' and wait": "Shows a prompt under the stage and waits for an answer.",
   "turn video off": "Turns the camera on or off.",
   "set video transparency to 10 %": "How visible the camera image is on the stage.",
@@ -136,6 +145,8 @@ export const BLOCK_HELP: Record<string, string> = {
   "show list @list": "Shows a list monitor on the stage.",
   "hide list @list": "Hides a list monitor.",
   "item last of @list": "Reporter: the item at a position.",
+  "item # of 'hello' in @list": "Reporter: the position of an item in the list (0 if not found).",
+  "contents of @list": "Reporter: the items of the list joined into one text.",
   "length of @list": "Reporter: the number of items in the list.",
 }
 
