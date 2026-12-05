@@ -13,6 +13,8 @@ interface Props {
   onSaveToBackpack(c: Costume): void
   /** A backpack entry dropped on the costume list. */
   onDropBackpack?(item: BackpackItem): void
+  /** Open the asset library filtered to costumes/backdrops. */
+  onOpenLibrary?(): void
 }
 
 /** A new empty costume starts as vector (like Scratch); the editor can convert it to bitmap. */
@@ -20,7 +22,7 @@ const blank = (name: string): Costume => ({
   name, format: "svg", dataUrl: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" viewBox="0 0 2 2"/>`), cx: 1, cy: 1, res: 1,
 })
 
-export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDropBackpack }: Props) {
+export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDropBackpack, onOpenLibrary }: Props) {
   const [sel, setSel] = useState(0)
   const [over, setOver] = useState(false)
   /** Phones/tablets show one section at a time: the costume list, or the editor for the selected costume. */
@@ -103,6 +105,7 @@ export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDr
         <div className="flex gap-1.5 border-t border-neutral-200 p-2 lg:flex-col lg:gap-1.5">
           <button onClick={addNew} className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-violet-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-violet-700 lg:w-full lg:text-sm"><Icon name="palette" className="h-4 w-4 shrink-0" /> Paint new {noun}</button>
           <button onClick={() => file.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 lg:w-full lg:text-sm"><Icon name="upload" className="h-4 w-4 shrink-0" /> Upload image</button>
+          {onOpenLibrary && <button onClick={onOpenLibrary} className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 lg:w-full lg:text-sm"><Icon name="library" className="h-4 w-4 shrink-0" /> From library</button>}
           <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = "" }} />
         </div>
       </div>

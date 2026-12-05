@@ -17,6 +17,8 @@ interface Props {
   onDuplicate?(id: string): void
   /** Move a sprite one step forward (1) or back (-1) in the drawing order. */
   onLayer?(id: string, dir: 1 | -1): void
+  /** Open the asset library filtered to sprites. */
+  onOpenLibrary?(): void
 }
 
 // real thumbnails for the built-in sprites
@@ -26,7 +28,7 @@ const THUMB: Partial<Record<SpriteKind, string>> = Object.fromEntries(
 
 const tool = "flex items-center gap-1 rounded-lg bg-neutral-100 px-2 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40"
 
-export default function SpriteSelector({ targets, selected, onSelect, onAdd, onUpload, onDelete, onDropBackpack, onDuplicate, onLayer }: Props) {
+export default function SpriteSelector({ targets, selected, onSelect, onAdd, onUpload, onDelete, onDropBackpack, onDuplicate, onLayer, onOpenLibrary }: Props) {
   const [open, setOpen] = useState(false)
   const [over, setOver] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -64,6 +66,11 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
               <button onClick={() => { file.current?.click(); setOpen(false) }} className="flex w-full items-center gap-2 border-t border-neutral-100 px-3 py-2 text-left text-sm hover:bg-violet-50">
                 <Icon name="upload" className="h-6 w-6 p-0.5 text-violet-600" />Upload sprite / image…
               </button>
+              {onOpenLibrary && (
+                <button onClick={() => { onOpenLibrary(); setOpen(false) }} className="flex w-full items-center gap-2 border-t border-neutral-100 px-3 py-2 text-left text-sm hover:bg-violet-50">
+                  <Icon name="library" className="h-6 w-6 p-0.5 text-violet-600" />From asset library…
+                </button>
+              )}
             </div>
           )}
           <input

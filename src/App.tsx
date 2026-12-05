@@ -7,6 +7,8 @@ import SpriteInfo from "./components/SpriteInfo"
 import SpriteSelector from "./components/SpriteSelector"
 import BackpackPanel from "./components/BackpackPanel"
 import ProjectsDialog from "./components/ProjectsDialog"
+import AssetLibraryDialog from "./components/AssetLibraryDialog"
+import { type AssetEntry } from "./project/assetLibrary"
 import CostumesTab from "./components/CostumesTab"
 import SoundsTab from "./components/SoundsTab"
 import { Icon, type IconName } from "./components/Icons"
@@ -34,6 +36,8 @@ export default function App() {
   const [pane, setPane] = useState<Pane>(null)
   const [backpackOpen, setBackpackOpen] = useState(false)
   const [projectsOpen, setProjectsOpen] = useState(false)
+  const [assetLibraryOpen, setAssetLibraryOpen] = useState(false)
+  const [assetLibraryFilter, setAssetLibraryFilter] = useState<AssetEntry["kind"] | undefined>(undefined)
   // Variables pinned onto the stage (see the eye in the variables panel).
   // "g:name" is a global, "l:targetId:name" a sprite's own.
   const [monitors, setMonitors] = useState<string[]>([])
@@ -362,6 +366,20 @@ export default function App() {
     edit(target.id, t => ({ ...t, costumes: [...t.costumes, { ...c, name: uniqueName(c.name, t.costumes.map(x => x.name)) }] }))
   const insertSound = (s: Sound) =>
     edit(target.id, t => ({ ...t, sounds: [...t.sounds, { ...s, name: uniqueName(s.name, t.sounds.map(x => x.name)) }] }))
+  const insertBackdrop = (c: Costume) => {
+    setProject(p => ({
+      ...p,
+      targets: p.targets.map(t => t.isStage ? { ...t, costumes: [...t.costumes, { ...c, name: uniqueName(c.name, t.costumes.map(x => x.name)) }] } : t),
+    }))
+  }
+  const addAsset = (entry: AssetEntry) => {
+    const made = entry.make()
+    if (entry.kind === "sprite") pushSprite(made as Target)
+    else if (entry.kind === "backdrop") insertBackdrop(made as Costume)
+    else if (entry.kind === "costume") insertCostume(made as Costume)
+    else if (entry.kind === "sound") insertSound(made as Sound)
+    player.current?.info(`Added “${entry.name}” from the asset library.`)
+  }
   /** Dropping an entry on the sprites, costumes or sounds list. */
   const dropBackpack = (item: BackpackItem, where: "sprites" | "costumes" | "sounds") => {
     if (item.kind === "sprite" && item.target) {
@@ -467,7 +485,7 @@ export default function App() {
         paddingLeft: "var(--safe-left)",
       }}
     >
-      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} />
+      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} onAssets={() => { setAssetLibraryFilter(undefined); setAssetLibraryOpen(true) }} />
       {backpackOpen && (
         <BackpackPanel
           target={target}
@@ -510,6 +528,7 @@ export default function App() {
                 onCostumes={(costumes: Costume[]) => edit(target.id, t => ({ ...t, costumes }))}
                 onSaveToBackpack={c => saveToBackpack({ kind: "costume", name: c.name, costume: c })}
                 onDropBackpack={item => dropBackpack(item, "costumes")}
+                onOpenLibrary={() => { setAssetLibraryFilter("costume"); setAssetLibraryOpen(true) }}
               />
             )}
             {tab === "sounds" && (
@@ -518,6 +537,7 @@ export default function App() {
                 onChange={(sounds: Sound[]) => edit(target.id, t => ({ ...t, sounds }))}
                 onSaveToBackpack={s => saveToBackpack({ kind: "sound", name: s.name, sound: s })}
                 onDropBackpack={item => dropBackpack(item, "sounds")}
+                onOpenLibrary={() => { setAssetLibraryFilter("sound"); setAssetLibraryOpen(true) }}
               />
             )}
           </div>
@@ -535,6 +555,7 @@ export default function App() {
               onSelect={pickSprite} onAdd={addSprite} onUpload={uploadSprite} onDelete={deleteSprite}
               onDuplicate={duplicateSprite} onLayer={moveLayer}
               onDropBackpack={item => dropBackpack(item, "sprites")}
+              onOpenLibrary={() => { setAssetLibraryFilter("sprite"); setAssetLibraryOpen(true) }}
             />
           </div>
         </aside>
@@ -549,6 +570,13 @@ export default function App() {
           current={project} currentName={projectName} recent={recent}
           onOpen={openSaved} onSave={saveToList} onDuplicate={duplicateRecent} onDelete={deleteRecent}
           onClose={() => setProjectsOpen(false)}
+        />
+      )}
+      {assetLibraryOpen && (
+        <AssetLibraryDialog
+          kindFilter={assetLibraryFilter}
+          onAdd={addAsset}
+          onClose={() => { setAssetLibraryOpen(false); setAssetLibraryFilter(undefined) }}
         />
       )}
     </div>

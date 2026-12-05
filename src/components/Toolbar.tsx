@@ -17,11 +17,13 @@ interface Props {
   onBackpack(): void
   /** Open the local library of saved projects. */
   onProjects(): void
+  /** Open the built-in asset library. */
+  onAssets(): void
 }
 
 const btn = "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2.5 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-200 sm:px-3"
 
-export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, canUndo, canRedo, onUndo, onRedo, onBackpack, onProjects }: Props) {
+export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, canUndo, canRedo, onUndo, onRedo, onBackpack, onProjects, onAssets }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [help, setHelp] = useState(false)
 
@@ -58,6 +60,9 @@ export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExam
         </button>
         <button onClick={onBackpack} title="Backpack: sprites, costumes and sounds to reuse" aria-label="Open the backpack" className={btn}>
           <Icon name="backpack" className="h-4 w-4" /> <span className="hidden sm:inline">Backpack</span>
+        </button>
+        <button onClick={onAssets} title="Asset library: ready-to-use sprites, costumes, backdrops and sounds" aria-label="Open the asset library" className={btn}>
+          <Icon name="assets" className="h-4 w-4" /> <span className="hidden sm:inline">Assets</span>
         </button>
         <select
           aria-label="Load an example into this sprite"

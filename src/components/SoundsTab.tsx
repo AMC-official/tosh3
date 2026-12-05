@@ -11,11 +11,13 @@ interface Props {
   onSaveToBackpack(s: Sound): void
   /** A backpack entry dropped on the sound list. */
   onDropBackpack?(item: BackpackItem): void
+  /** Open the asset library filtered to sounds. */
+  onOpenLibrary?(): void
 }
 
 const EDIT_LABEL: Record<SoundEdit, string> = { trim: "Trim silence", fadeIn: "Fade in", fadeOut: "Fade out" }
 
-export default function SoundsTab({ sounds, onChange, onSaveToBackpack, onDropBackpack }: Props) {
+export default function SoundsTab({ sounds, onChange, onSaveToBackpack, onDropBackpack, onOpenLibrary }: Props) {
   const [over, setOver] = useState(false)
   const [recording, setRecording] = useState(false)
   const [secs, setSecs] = useState(0)
@@ -102,6 +104,7 @@ export default function SoundsTab({ sounds, onChange, onSaveToBackpack, onDropBa
             ? <button onClick={stop} className="flex items-center gap-2 rounded-full bg-red-600 px-4 py-1.5 text-sm font-medium text-white shadow"><Icon name="stopSquare" className="h-4 w-4" /> Stop recording ({secs}s)</button>
             : <button onClick={start} className="flex items-center gap-2 rounded-full bg-red-600 px-4 py-1.5 text-sm font-medium text-white shadow hover:bg-red-700"><Icon name="mic" className="h-4 w-4" /> Record</button>}
           <button onClick={() => file.current?.click()} className="flex items-center gap-2 rounded-full bg-neutral-100 px-4 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-200"><Icon name="upload" className="h-4 w-4" /> Upload sound</button>
+          {onOpenLibrary && <button onClick={onOpenLibrary} className="flex items-center gap-2 rounded-full bg-neutral-100 px-4 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-200"><Icon name="library" className="h-4 w-4" /> From library</button>}
           <input ref={file} type="file" accept="audio/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) add(f, f.name.replace(/\.[^.]+$/, "") || "sound"); e.target.value = "" }} />
         </div>
         {msg && <div className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{msg}</div>}
