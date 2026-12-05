@@ -1,5 +1,6 @@
 import type { Costume, Sound, Target } from "./model"
 import { newId } from "./model"
+import ADPCMSoundDecoder from "scratch-audio/src/ADPCMSoundDecoder"
 
 export type AssetKind = "sprite" | "backdrop" | "costume" | "sound"
 
@@ -13,6 +14,8 @@ export interface AssetEntry {
   thumb: string
   /** Direct CDN URL for previewing (sounds). */
   previewUrl?: string
+  /** Whether this sound is ADPCM-compressed (needs decoding). */
+  adpcm?: boolean
   /** Builds a fresh copy of the asset (fetches the file from Scratch's CDN). */
   make: () => Promise<Costume | Sound | Target>
 }
@@ -71,13 +74,52 @@ function costumeFromLib(e: any): () => Promise<Costume> {
   })
 }
 
+function pcmWavRate(buf: ArrayBuffer): number {
+  try { return new DataView(buf).getUint32(24, true) } catch { return 44100 }
+}
+
+async function decodeSound(e: any): Promise<Sound> {
+  const res = await fetch(`${ASSET_CDN}/${e.md5ext}/get/`)
+  if (!res.ok) throw new Error(`Asset HTTP ${res.status}`)
+  const raw = await res.arrayBuffer()
+  const adpcm = e.dataFormat === "adpcm"
+  if (adpcm) {
+    const ctx = new AudioContext()
+    try {
+      const decoder = new ADPCMSoundDecoder(ctx)
+      const audioBuf = await decoder.decode(raw)
+      // Encode AudioBuffer to 16-bit mono PCM WAV.
+      const sr = audioBuf.sampleRate
+      const ch = audioBuf.getChannelData(0)
+      const wav = encodePcmWav(ch, sr)
+      const dataUrl = await blobToDataUrl(new Blob([wav], { type: "audio/wav" }))
+      return { name: e.name, dataUrl, rate: sr, samples: ch.length }
+    } finally {
+      ctx.close()
+    }
+  }
+  // PCM WAV: keep bytes, fix mime + rate from header.
+  const rate = pcmWavRate(raw)
+  const samples = Math.max(0, (raw.byteLength - 44) / 2)
+  const typed = new Blob([raw], { type: "audio/wav" })
+  const dataUrl = await blobToDataUrl(typed)
+  return { name: e.name, dataUrl, rate, samples }
+}
+
+function encodePcmWav(samples: Float32Array, rate: number): ArrayBuffer {
+  const buf = new ArrayBuffer(44 + samples.length * 2)
+  const v = new DataView(buf)
+  const str = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
+  str(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); str(8, "WAVE")
+  str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true)
+  str(36, "data"); v.setUint32(40, samples.length * 2, true)
+  samples.forEach((s, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7fff, true))
+  return buf
+}
+
 function soundFromLib(e: any): () => Promise<Sound> {
-  return async () => ({
-    name: e.name,
-    dataUrl: await fetchAssetDataUrl(e.md5ext),
-    rate: e.rate ?? 44100,
-    samples: e.sampleCount ?? 0,
-  })
+  return async () => decodeSound(e)
 }
 
 function spriteFromLib(e: any): () => Promise<Target> {
@@ -188,6 +230,7 @@ export async function loadLibrary(kind?: AssetKind): Promise<AssetEntry[]> {
           tags: e.tags || [],
           thumb: "",
           previewUrl: `${ASSET_CDN}/${e.md5ext}/get/`,
+          adpcm: e.dataFormat === "adpcm",
           make: soundFromLib(e),
         })
       }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import ADPCMSoundDecoder from "scratch-audio/src/ADPCMSoundDecoder"
 import type { AssetEntry, AssetKind } from "../project/assetLibrary"
 import { loadLibrary, kindCategory, ASSET_CATEGORIES } from "../project/assetLibrary"
 import { Icon } from "./Icons"
@@ -18,20 +19,45 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
   const [category, setCategory] = useState("All")
   const [adding, setAdding] = useState<string | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const sourceRef = useRef<AudioBufferSourceNode | null>(null)
+  const buffersRef = useRef<Map<string, AudioBuffer>>(new Map())
+
+  const getCtx = () => {
+    if (!audioCtxRef.current) audioCtxRef.current = new AudioContext()
+    return audioCtxRef.current
+  }
 
   useEffect(() => {
     return () => {
-      if (audioRef.current) { try { audioRef.current.pause() } catch {} }
+      try { sourceRef.current?.stop() } catch {}
+      audioCtxRef.current?.close()
     }
   }, [])
 
   const stopAudio = () => {
-    if (audioRef.current) {
-      try { audioRef.current.pause(); audioRef.current.currentTime = 0 } catch {}
-      audioRef.current = null
-    }
+    try { sourceRef.current?.stop() } catch {}
+    sourceRef.current = null
     setPlaying(null)
+  }
+
+  const decodeBuffer = async (entry: AssetEntry): Promise<AudioBuffer | null> => {
+    if (buffersRef.current.has(entry.id)) return buffersRef.current.get(entry.id)!
+    const url = entry.previewUrl
+    if (!url) return null
+    const ctx = getCtx()
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const raw = await res.arrayBuffer()
+    let buf: AudioBuffer
+    if (entry.adpcm) {
+      const decoder = new ADPCMSoundDecoder(ctx)
+      buf = await decoder.decode(raw)
+    } else {
+      buf = await ctx.decodeAudioData(raw)
+    }
+    buffersRef.current.set(entry.id, buf)
+    return buf
   }
 
   useEffect(() => {
@@ -70,21 +96,27 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
     try { await onAdd(entry) } finally { setAdding(null) }
   }
 
-  const handlePlay = (entry: AssetEntry) => {
-    const url = entry.previewUrl
-    if (!url) return
+  const handlePlay = async (entry: AssetEntry) => {
+    const ctx = getCtx()
+    try { await ctx.resume() } catch {}
     // Stop any currently playing preview first.
-    if (audioRef.current) {
-      try { audioRef.current.pause(); audioRef.current.currentTime = 0 } catch {}
-      audioRef.current = null
-    }
+    try { sourceRef.current?.stop() } catch {}
+    sourceRef.current = null
     if (playing === entry.id) { setPlaying(null); return }
-    const audio = new Audio(url)
-    audioRef.current = audio
     setPlaying(entry.id)
-    audio.onended = () => { audioRef.current = null; setPlaying(null) }
-    audio.onerror = () => { audioRef.current = null; setPlaying(null) }
-    audio.play().catch(() => { audioRef.current = null; setPlaying(null) })
+    try {
+      const buf = await decodeBuffer(entry)
+      if (!buf) { setPlaying(null); return }
+      // If user clicked another sound while decoding, abort.
+      const src = ctx.createBufferSource()
+      src.buffer = buf
+      src.connect(ctx.destination)
+      src.onended = () => { if (sourceRef.current === src) { sourceRef.current = null; setPlaying(null) } }
+      sourceRef.current = src
+      src.start()
+    } catch {
+      setPlaying(null)
+    }
   }
 
   return (
