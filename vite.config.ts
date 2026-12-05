@@ -4,7 +4,8 @@ import tailwindcss from "@tailwindcss/vite"
 import { VitePWA } from "vite-plugin-pwa"
 
 // The sandbox page lives in public/sandbox/ and is served as-is (classic scripts, no bundling).
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  base: mode === "production" ? "/tosh3/" : "/",
   plugins: [
     react(),
     tailwindcss(),
@@ -29,4 +30,4 @@ export default defineConfig({
       },
     }),
   ],
-})
+}))
