@@ -19,7 +19,6 @@ interface Props {
 const blank = (name: string): Costume => ({
   name, format: "svg", dataUrl: svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" viewBox="0 0 2 2"/>`), cx: 1, cy: 1, res: 1,
 })
-const checker = { backgroundImage: "repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%)", backgroundSize: "10px 10px" }
 
 export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDropBackpack }: Props) {
   const [sel, setSel] = useState(0)
@@ -85,7 +84,7 @@ export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDr
               className={`group relative cursor-pointer rounded-lg border-2 p-1.5 lg:w-auto ${i === idx ? "border-violet-500 bg-violet-50" : "border-transparent bg-neutral-50 hover:bg-neutral-100"}`}
             >
               <span className="absolute left-1.5 top-1 text-[10px] font-bold text-neutral-400">{i + 1}</span>
-              <img src={c.dataUrl} alt="" className="mx-auto h-16 w-16 rounded object-contain sm:h-20 sm:w-20 lg:h-16 lg:w-16" style={checker} />
+              <img src={c.dataUrl} alt="" className="checker mx-auto h-16 w-16 rounded object-contain sm:h-20 sm:w-20 lg:h-16 lg:w-16" />
               <input
                 value={c.name} onClick={e => e.stopPropagation()} onChange={e => patch(i, { name: e.target.value })}
                 className="mt-1 w-full rounded bg-transparent px-1 text-center text-xs font-medium text-neutral-700 outline-none focus:bg-surface focus:ring-1 focus:ring-violet-300"

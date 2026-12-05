@@ -19,7 +19,6 @@ interface Props {
   onSaved(text: string): void
 }
 
-const checker = { backgroundImage: "repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%)", backgroundSize: "10px 10px" }
 const KIND_LABEL = { sprite: "Sprite", costume: "Costume", sound: "Sound" }
 
 /**
@@ -89,17 +88,17 @@ export default function BackpackPanel({ target, onClose, onPlace, onSaved }: Pro
         <span className="shrink-0 text-sm font-semibold">Backpack</span>
         <button
           onClick={addSprite} disabled={busy || target.isStage} title="Save this sprite and its scripts"
-          className="flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-violet-600 px-2 py-1 text-xs font-medium text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-violet-600 px-2.5 text-xs font-medium text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-40"
         ><Icon name="plus" className="h-3.5 w-3.5" /> Add this {target.isStage ? "stage" : "sprite"}</button>
         <span className="hidden min-w-0 truncate text-xs text-neutral-500 lg:inline">
           Save a costume or a sound from its own tab, then tap an entry here to place it, or drag it onto a list.
         </span>
         {items.length > 0 && (
-          <button onClick={clear} className="ml-auto shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800">Empty</button>
+          <button onClick={clear} className="ml-auto h-8 shrink-0 rounded-lg px-2 text-xs font-medium text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800">Empty</button>
         )}
         <button
           onClick={onClose} title="Close the backpack" aria-label="Close the backpack"
-          className={`${items.length ? "" : "ml-auto"} shrink-0 rounded-lg p-1 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800`}
+          className={`${items.length ? "" : "ml-auto"} flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800`}
         ><Icon name="close" className="h-4 w-4" /></button>
       </div>
 
@@ -115,28 +114,28 @@ export default function BackpackPanel({ target, onClose, onPlace, onSaved }: Pro
             <div
               key={item.id} {...dragProps(item)}
               title={`${KIND_LABEL[item.kind]} “${item.name}” — tap to place it, or drag it onto a list`}
-              className="flex w-[92px] shrink-0 flex-col items-center rounded-lg border border-neutral-200 bg-neutral-50 p-1.5 hover:border-violet-300 hover:bg-violet-50"
+              className="flex w-[84px] shrink-0 flex-col items-center rounded-lg border border-neutral-200 bg-neutral-50 p-1 hover:border-violet-300 hover:bg-violet-50"
             >
               <button
                 onClick={() => setMenu(item)} aria-haspopup="dialog"
                 className="flex w-full cursor-pointer flex-col items-center rounded-md p-0.5 active:bg-violet-100"
               >
-                <span className="flex h-12 w-full items-center justify-center">
+                <span className="flex h-10 w-full items-center justify-center">
                   {item.kind === "sound"
-                    ? <Icon name="speaker" className="h-7 w-7 text-violet-500" />
-                    : <img src={thumbnail(item)} alt="" className="h-12 w-12 object-contain" style={checker} />}
+                    ? <Icon name="speaker" className="h-6 w-6 text-violet-500" />
+                    : <img src={thumbnail(item)} alt="" className="checker h-10 w-10 rounded object-contain" />}
                 </span>
-                <span className="w-full truncate text-center text-[11px] font-medium text-neutral-700">{item.name}</span>
+                <span className="mt-0.5 w-full truncate text-center text-[11px] font-medium text-neutral-700">{item.name}</span>
                 <span className="text-[9px] uppercase tracking-wide text-neutral-400">{KIND_LABEL[item.kind]}</span>
               </button>
               <span className="mt-1 flex w-full gap-1">
                 <button
                   onClick={() => setMenu(item)} title="Place into the project"
-                  className="flex-1 rounded bg-surface px-1 py-1 text-[11px] font-medium text-violet-700 shadow-sm hover:bg-violet-600 hover:text-white"
+                  className="h-8 flex-1 rounded bg-surface text-[11px] font-medium text-violet-700 shadow-sm hover:bg-violet-600 hover:text-white"
                 >Use</button>
                 <button
                   onClick={() => remove(item)} title="Remove from the backpack" aria-label={`Remove ${item.name} from the backpack`}
-                  className="rounded bg-surface px-1 py-1.5 text-neutral-400 shadow-sm hover:text-red-600"
+                  className="flex h-8 w-8 items-center justify-center rounded bg-surface text-neutral-400 shadow-sm hover:text-red-600"
                 ><Icon name="trash" className="h-3 w-3" /></button>
               </span>
             </div>
@@ -148,18 +147,20 @@ export default function BackpackPanel({ target, onClose, onPlace, onSaved }: Pro
         <div
           role="dialog" aria-modal="true" aria-label={`Use ${menu.name}`}
           onClick={() => setMenu(null)}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/30 p-3 sm:items-center"
+          // Above every pane, including the full-screen stage (z-50) and the
+          // bottom bar (z-40), and clear of the home indicator.
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/30 px-3 pt-3"
+          style={{ paddingBottom: "max(0.75rem, var(--safe-bottom))" }}
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="w-full max-w-sm overflow-hidden rounded-2xl border border-neutral-200 bg-surface shadow-xl"
-            style={{ marginBottom: "var(--safe-bottom)" }}
+            className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl border border-neutral-200 bg-surface shadow-xl"
           >
             <div className="flex items-center gap-2 border-b border-neutral-100 p-3">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-neutral-50">
                 {menu.kind === "sound"
                   ? <Icon name="speaker" className="h-6 w-6 text-violet-500" />
-                  : <img src={thumbnail(menu)} alt="" className="h-10 w-10 object-contain" style={checker} />}
+                  : <img src={thumbnail(menu)} alt="" className="checker h-10 w-10 rounded object-contain" />}
               </span>
               <span className="min-w-0 flex-1 truncate text-sm font-semibold">{menu.name}</span>
               <span className="shrink-0 text-[10px] uppercase tracking-wide text-neutral-400">{KIND_LABEL[menu.kind]}</span>
@@ -169,18 +170,18 @@ export default function BackpackPanel({ target, onClose, onPlace, onSaved }: Pro
                 <button
                   key={p.where}
                   onClick={() => { onPlace(menu, p.where); setMenu(null) }}
-                  className="w-full rounded-lg bg-violet-600 px-3 py-2.5 text-left text-sm font-medium text-white hover:bg-violet-700"
+                  className="min-h-11 w-full rounded-lg bg-violet-600 px-3 py-2.5 text-left text-sm font-medium text-white hover:bg-violet-700"
                 >{p.label}</button>
               ))}
               <button
                 onClick={() => { remove(menu); setMenu(null) }}
-                className="mt-1 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-500 hover:bg-neutral-100"
+                className="mt-1 min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-neutral-500 hover:bg-neutral-100"
               >Remove from the backpack</button>
             </div>
             <div className="border-t border-neutral-100 p-2">
               <button
                 onClick={() => setMenu(null)}
-                className="w-full rounded-lg px-3 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100"
+                className="min-h-11 w-full rounded-lg px-3 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100"
               >Cancel</button>
             </div>
           </div>

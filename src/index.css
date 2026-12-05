@@ -30,6 +30,11 @@ body { overflow: hidden; overscroll-behavior: none; }
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
+/* Sprite, costume and sound thumbnails: transparency reads as a checker, which
+   stays dark in dark mode instead of glowing white behind every thumbnail. */
+.checker { background-image: repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%); background-size: 10px 10px; }
+.dark .checker { background-image: repeating-conic-gradient(#2c2c37 0% 25%, #20202a 0% 50%); }
+
 /* Tailwind v4 reads its palette from CSS variables, so re-mapping them re-themes every utility. */
 .dark {
   color-scheme: dark;
