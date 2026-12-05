@@ -15,6 +15,15 @@ export interface SpritePatch {
   rotationStyle?: RotationStyle
 }
 
+/** A variable pinned onto the stage while the project runs. */
+export interface Watcher {
+  key: string // "scope:name:owner", so the parent can match a value to its row
+  label: string // what the chip shows, e.g. "Score" or "Cat.Score"
+  scope: "global" | "local"
+  name: string
+  sprite?: string // the sprite owning a local variable
+}
+
 export type ToSandbox =
   | { type: "load"; buffer: ArrayBuffer; autostart?: boolean }
   | { type: "run" }   // vm.greenFlag()
@@ -24,6 +33,7 @@ export type ToSandbox =
   | { type: "patch"; name: string; props: SpritePatch } // update a sprite on the live VM
   | { type: "key"; key: string; isDown: boolean }
   | { type: "answer"; text: string } // reply to `ask … and wait`
+  | { type: "watch"; vars: Watcher[] } // the variables shown on the stage (empty = none)
   | { type: "convert"; id: number; buffer: ArrayBuffer } // load any Scratch file (.sb/.sb2/.sb3) in the VM and send back an .sb3
 
 export type FromSandbox =
@@ -35,3 +45,4 @@ export type FromSandbox =
   | { type: "loaded" }
   | { type: "ask"; question: string | null } // null = prompt finished
   | { type: "log"; level: LogLevel; text: string; sprite?: string }
+  | { type: "values"; values: { key: string; text: string }[] } // current value of every watched variable

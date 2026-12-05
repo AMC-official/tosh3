@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react"
-import type { FromSandbox, LogLevel, SpritePatch, ToSandbox } from "../sandbox/protocol"
+import type { FromSandbox, LogLevel, SpritePatch, ToSandbox, Watcher } from "../sandbox/protocol"
 import { FlagGlyph, Icon, PauseGlyph, PlayGlyph, StopGlyph } from "./Icons"
 import { VirtualJoystick, VirtualKeyboard } from "./StageOverlays"
 
@@ -26,6 +26,8 @@ interface Props {
   onRun(): void
   /** rendered between the stage and the console */
   middle?: ReactNode
+  /** variables pinned onto the stage while the project runs */
+  watchers?: Watcher[]
   /** the stage took over the screen (the phone sheet has to move above the bottom bar) */
   onFullscreen?(full: boolean): void
 }
@@ -60,7 +62,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "issues", label: "issues" },
 ]
 
-const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFullscreen }, ref) => {
+const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFullscreen, watchers }, ref) => {
   const frame = useRef<HTMLIFrameElement>(null)
   const [logs, setLogs] = useState<TimedLog[]>([])
   const [filter, setFilter] = useState<Filter>("all")
@@ -69,6 +71,7 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
   const [copied, setCopied] = useState(false)
   const seq = useRef(0)
   const [question, setQuestion] = useState<string | null>(null)
+  const [values, setValues] = useState<Record<string, string>>({}) // watched variable values, by key
   const [answer, setAnswer] = useState("")
   const [running, setRunning] = useState(false) // true only once the stage confirms the flag was pressed
   const [paused, setPaused] = useState(false)
@@ -130,17 +133,29 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
         // has nothing queued, so ask the host to send the current project again.
         if (pending.current) { post(pending.current); pending.current = null }
         else ready.current?.()
+        post({ type: "watch", vars: watching.current })
       } else if (m.type === "started") setRunning(true)
       else if (m.type === "converted") { conversions.current.get(m.id)?.ok(m.buffer); conversions.current.delete(m.id) }
       else if (m.type === "convertError") { conversions.current.get(m.id)?.fail(new Error(m.message)); conversions.current.delete(m.id) }
       else if (m.type === "log") {
         addLog(m.level, m.text, m.sprite)
         if (m.level === "error" && !isReady.current) setStageError(m.text) // keep boot failures visible
+      } else if (m.type === "values") {
+        const next: Record<string, string> = {}
+        m.values.forEach(v => { next[v.key] = v.text })
+        setValues(next)
       } else if (m.type === "ask") { setQuestion(m.question); setAnswer("") }
     }
     window.addEventListener("message", h)
     return () => window.removeEventListener("message", h)
   }, [])
+
+  // the pinned variables, kept in a ref so the stage can be told at any time
+  const watching = useRef<Watcher[]>(watchers ?? [])
+  watching.current = watchers ?? []
+  useEffect(() => {
+    if (isReady.current) post({ type: "watch", vars: watching.current })
+  }, [watchers])
 
   // watchdog: no "ready" from the stage -> fall back once, then report
   useEffect(() => {
@@ -288,6 +303,17 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
         />
         {showKeys && <VirtualKeyboard onKey={sendKey} onClose={() => setShowKeys(false)} />}
         {showPad && <VirtualJoystick onKey={sendKey} onClose={() => setShowPad(false)} />}
+        {/* the pinned variables, drawn over the stage like Scratch's monitors */}
+        {(watchers?.length ?? 0) > 0 && (
+          <div className="pointer-events-none absolute left-1 top-1 flex max-w-[70%] flex-col items-start gap-1">
+            {watchers!.map(w => (
+              <div key={w.key} className="flex max-w-full items-center gap-1 rounded-md bg-orange-500/90 px-1.5 py-0.5 text-xs text-white shadow">
+                <span className="max-w-[8rem] truncate opacity-90">{w.label}</span>
+                <span className="font-semibold tabular-nums">{values[w.key] || "0"}</span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       </div>
       {middle}

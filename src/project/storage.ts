@@ -6,7 +6,7 @@ const DB_VERSION = 2
 const STORE_AUTOSAVE = "autosave"
 const STORE_RECENT = "recent"
 export const STORE_BACKPACK = "backpack"
-const MAX_RECENT = 10
+const MAX_RECENT = 25
 
 export interface RecentEntry {
   id: string

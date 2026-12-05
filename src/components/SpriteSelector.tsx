@@ -13,6 +13,10 @@ interface Props {
   onDelete(id: string): void
   /** A backpack entry dropped on this list. */
   onDropBackpack?(item: BackpackItem): void
+  /** Copy a sprite and select the copy. */
+  onDuplicate?(id: string): void
+  /** Move a sprite one step forward (1) or back (-1) in the drawing order. */
+  onLayer?(id: string, dir: 1 | -1): void
 }
 
 // real thumbnails for the built-in sprites
@@ -20,11 +24,14 @@ const THUMB: Partial<Record<SpriteKind, string>> = Object.fromEntries(
   (["Cat", "Ball", "Turtle"] as SpriteKind[]).map(k => [k, makeSprite(k, k).costumes[0].dataUrl]),
 )
 
-export default function SpriteSelector({ targets, selected, onSelect, onAdd, onUpload, onDelete, onDropBackpack }: Props) {
+const tool = "flex items-center gap-1 rounded-lg bg-neutral-100 px-2 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-40"
+
+export default function SpriteSelector({ targets, selected, onSelect, onAdd, onUpload, onDelete, onDropBackpack, onDuplicate, onLayer }: Props) {
   const [open, setOpen] = useState(false)
   const [over, setOver] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
+  const sel = targets.find(t => t.id === selected)
 
   useEffect(() => {
     if (!open) return
@@ -35,6 +42,7 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
 
   return (
     <div
+      data-backpack-zone="sprites"
       onDragOver={(e: DragEvent) => { if (droppedBackpackItem(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setOver(true) } }}
       onDragLeave={() => setOver(false)}
       onDrop={(e: DragEvent) => { const it = droppedBackpackItem(e); if (!it) return; e.preventDefault(); setOver(false); onDropBackpack?.(it) }}
@@ -71,7 +79,7 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
             onClick={() => onSelect(t.id)}
             className={`group relative flex w-[88px] flex-col items-center rounded-lg border-2 p-1.5 text-xs transition ${t.id === selected ? "border-violet-500 bg-violet-50" : "border-transparent bg-neutral-50 hover:bg-neutral-100"}`}
           >
-            <img src={t.costumes[0]?.dataUrl} alt="" className="h-14 w-14 object-contain" />
+            <img src={t.costumes[0]?.dataUrl} alt="" className="checker h-14 w-14 rounded object-contain" />
             <span className="mt-1 w-full truncate text-center font-medium text-neutral-700">{t.name}</span>
             {!t.isStage && (
               <span
@@ -83,6 +91,21 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
           </button>
         ))}
       </div>
+      {/* The selected sprite's copy and drawing order, as full-size buttons: the
+          corner of a thumbnail is too small to hit with a thumb. */}
+      {sel && !sel.isStage && (
+        <div className="flex flex-wrap gap-1.5 border-t border-neutral-100 px-2 py-1.5">
+          <button onClick={() => onDuplicate?.(sel.id)} title={`Duplicate “${sel.name}”`} className={tool}>
+            <Icon name="copy" className="h-3.5 w-3.5" /> Duplicate
+          </button>
+          <button onClick={() => onLayer?.(sel.id, 1)} title="Draw this sprite in front of the next one" className={tool}>
+            <Icon name="front" className="h-3.5 w-3.5" /> Bring forward
+          </button>
+          <button onClick={() => onLayer?.(sel.id, -1)} title="Draw this sprite behind the previous one" className={tool}>
+            <Icon name="back" className="h-3.5 w-3.5" /> Send back
+          </button>
+        </div>
+      )}
     </div>
   )
 }

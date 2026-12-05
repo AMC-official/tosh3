@@ -6,6 +6,7 @@ import DataPanel from "./components/DataPanel"
 import SpriteInfo from "./components/SpriteInfo"
 import SpriteSelector from "./components/SpriteSelector"
 import BackpackPanel from "./components/BackpackPanel"
+import ProjectsDialog from "./components/ProjectsDialog"
 import CostumesTab from "./components/CostumesTab"
 import SoundsTab from "./components/SoundsTab"
 import { Icon, type IconName } from "./components/Icons"
@@ -14,9 +15,10 @@ import { scanDefines } from "./lang/defs"
 import { EXAMPLES, defaultProject, makeSprite, type SpriteKind } from "./project/examples"
 import { costumeFromFile, importSb3, importSprite3, sniffProject } from "./project/import"
 import { newId, uniqueName, type Costume, type Project, type Sound, type Target } from "./project/model"
-import { addRecent, listRecent, loadAutosave, loadRecent, removeRecent, saveAutosave, type RecentEntry } from "./project/storage"
+import { addRecent, listRecent, loadAutosave, removeRecent, saveAutosave, type RecentEntry } from "./project/storage"
 import { useHistory } from "./project/history"
-import { addToBackpack, type BackpackItem } from "./project/backpack"
+import { addToBackpack, setBackpackZoneDrop, type BackpackItem, type BackpackPlace } from "./project/backpack"
+import type { Watcher } from "./sandbox/protocol"
 
 type Tab = "code" | "costumes" | "sounds"
 /** Which panel is open as a full-screen sheet on phones (always null on desktop). */
@@ -31,6 +33,10 @@ export default function App() {
   const [tab, setTab] = useState<Tab>("code")
   const [pane, setPane] = useState<Pane>(null)
   const [backpackOpen, setBackpackOpen] = useState(false)
+  const [projectsOpen, setProjectsOpen] = useState(false)
+  // Variables pinned onto the stage (see the eye in the variables panel).
+  // "g:name" is a global, "l:targetId:name" a sprite's own.
+  const [monitors, setMonitors] = useState<string[]>([])
   const [stageFs, setStageFs] = useState(false) // the stage is fullscreen, so the phone sheet must sit above the bottom bar
   const [rev, setRev] = useState(0) // bumped when code is changed from outside the editor
   const [dark, setDark] = useState(() => {
@@ -157,6 +163,33 @@ export default function App() {
     [project.globalVars, project.globalLists, target.vars, target.lists, target.code, target.isStage],
   )
 
+  // ---- stage monitors
+  const monitorKey = (name: string, scope: "global" | "local") => (scope === "global" ? `g:${name}` : `l:${target.id}:${name}`)
+  const monitored = (name: string, scope: "global" | "local") => monitors.includes(monitorKey(name, scope))
+  const toggleMonitor = (name: string, scope: "global" | "local") =>
+    setMonitors(prev => {
+      const key = monitorKey(name, scope)
+      return prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]
+    })
+  /** The pinned variables, with the sprite that owns each one (renames follow). */
+  const watchers = useMemo<Watcher[]>(() => {
+    const out: Watcher[] = []
+    for (const key of monitors) {
+      const [scope, ...rest] = key.split(":")
+      if (scope === "g") {
+        const name = rest.join(":")
+        out.push({ key, label: name, scope: "global", name })
+        continue
+      }
+      const [id, ...nameParts] = rest
+      const owner = project.targets.find(t => t.id === id)
+      if (!owner) continue // that sprite is gone
+      const name = nameParts.join(":")
+      out.push({ key, label: `${owner.name}.${name}`, scope: "local", name, sprite: owner.name })
+    }
+    return out
+  }, [monitors, project.targets])
+
   // ---- running
   const run = async () => {
     player.current?.event("Run: compiling the project…")
@@ -211,7 +244,7 @@ export default function App() {
       setTab("code")
       player.current?.info(`Opened ${file.name}: ${next.targets.length - 1} sprite(s).`)
       notes.forEach(n => player.current?.info(n))
-      addRecent(file.name.replace(/\.(sb3|sb2|sb)$/i, ""), next).then(r => setRecent(prev => [r, ...prev.filter(e => e.id !== r.id)].slice(0, 10))).catch(() => {})
+      addRecent(file.name.replace(/\.(sb3|sb2|sb)$/i, ""), next).then(r => setRecent(prev => [r, ...prev.filter(e => e.id !== r.id)].slice(0, 25))).catch(() => {})
     } catch (e: any) {
       player.current?.error(`Could not open ${file.name}: ${e?.message ?? e}`)
     }
@@ -274,6 +307,41 @@ export default function App() {
     setProject(p => ({ ...p, targets: p.targets.filter(t => t.id !== id) }))
     if (id === selId) setSelId(project.targets[0].id)
   }
+  /** Copy a sprite (costumes, sounds, scripts and its own variables) and select the copy. */
+  const duplicateSprite = (id: string) => {
+    const t = project.targets.find(x => x.id === id)
+    if (!t || t.isStage) return
+    const copy: Target = {
+      ...t,
+      id: newId(),
+      name: uniqueName(t.name, spriteNames()),
+      costumes: t.costumes.map(c => ({ ...c })),
+      sounds: t.sounds.map(s => ({ ...s })),
+      vars: [...t.vars],
+      lists: [...t.lists],
+    }
+    setProject(p => {
+      const i = p.targets.findIndex(x => x.id === id)
+      const next = [...p.targets]
+      next.splice(i + 1, 0, copy)
+      return { ...p, targets: next }
+    })
+    setSelId(copy.id)
+    setTab("code")
+    player.current?.info(`Duplicated ${t.name} as ${copy.name}.`)
+  }
+  /** Move a sprite one step forward (1) or back (-1) in the drawing order. */
+  const moveLayer = (id: string, dir: 1 | -1) =>
+    setProject(p => {
+      const i = p.targets.findIndex(x => x.id === id)
+      const j = i + dir
+      if (i < 1 || j < 1 || j >= p.targets.length) return p
+      const next = [...p.targets]
+      const move = next[i]
+      next[i] = next[j]
+      next[j] = move
+      return { ...p, targets: next }
+    })
 
   // ---- backpack: a local library reused across projects
   const saveToBackpack = (entry: Parameters<typeof addToBackpack>[0]) =>
@@ -312,19 +380,38 @@ export default function App() {
     }
     if (item.kind === "sound" && item.sound) insertSound(item.sound)
   }
+  // A finger drag in the strip drops onto the lists themselves; HTML5 drag and
+  // drop does not exist on a phone, so the backpack tracks the pointer instead.
+  const zoneDrop = useRef(dropBackpack)
+  zoneDrop.current = dropBackpack
+  useEffect(() => {
+    setBackpackZoneDrop((item, zone) => zoneDrop.current(item, zone))
+    return () => setBackpackZoneDrop(() => {})
+  }, [])
 
-  const openRecent = (id: string) => {
-    if (!window.confirm("Open this recent project? This replaces the current project.")) return
-    loadRecent(id).then(next => {
-      if (!next) return
-      const entry = recent.find(e => e.id === id)
-      resetProject(next)
-      setProjectName(entry?.name ?? "Untitled")
-      setSelId((next.targets.find(t => !t.isStage) ?? next.targets[0]).id)
-      setRev(r => r + 1)
-      setTab("code")
-      player.current?.info(`Opened recent project: ${entry?.name ?? "Untitled"}.`)
-    }).catch(e => player.current?.error(`Could not open recent project: ${e?.message ?? e}`))
+  /** Open a saved project from “My projects”; it replaces the current one. */
+  const openSaved = (next: Project, name: string) => {
+    if (!window.confirm(`Open “${name}”? This replaces the current project.`)) return
+    resetProject(next)
+    setProjectName(name)
+    setSelId((next.targets.find(t => !t.isStage) ?? next.targets[0]).id)
+    setRev(r => r + 1)
+    setTab("code")
+    setProjectsOpen(false)
+    player.current?.info(`Opened “${name}”.`)
+  }
+  /** Keep a copy of the current project in “My projects”. */
+  const saveToList = () => {
+    addRecent(projectName, project)
+      .then(r => setRecent(prev => [r, ...prev.filter(e => e.id !== r.id)].slice(0, 25)))
+      .catch(() => player.current?.error("Could not save this project on this device."))
+  }
+  const duplicateRecent = (id: string) => {
+    const entry = recent.find(e => e.id === id)
+    if (!entry) return
+    addRecent(`${entry.name} copy`, entry.project)
+      .then(r => setRecent(prev => [r, ...prev.filter(e => e.id !== r.id)].slice(0, 25)))
+      .catch(() => player.current?.error("Could not copy that project."))
   }
   const deleteRecent = (id: string) => {
     removeRecent(id).then(() => setRecent(prev => prev.filter(e => e.id !== id))).catch(() => {})
@@ -380,7 +467,7 @@ export default function App() {
         paddingLeft: "var(--safe-left)",
       }}
     >
-      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} recent={recent} onOpenRecent={openRecent} onDeleteRecent={deleteRecent} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onBackpack={() => setBackpackOpen(o => !o)} />
+      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} />
       {backpackOpen && (
         <BackpackPanel
           target={target}
@@ -403,6 +490,7 @@ export default function App() {
               globalLists={project.globalLists} localLists={target.lists}
               custom={defs.custom}
               onAdd={addName} onRemove={removeName} onNewBlock={newBlock}
+              monitored={monitored} onMonitor={toggleMonitor}
             />
           </div>
         </aside>
@@ -441,10 +529,11 @@ export default function App() {
         >
           {sheetBar("Stage & sprites")}
           <div className="p-3 pb-20 lg:p-0 lg:pb-0">
-            <Player ref={player} onReady={showStage} onRun={run} onFullscreen={setStageFs} middle={<SpriteInfo target={target} onPatch={patchTarget} />} />
+            <Player ref={player} onReady={showStage} onRun={run} onFullscreen={setStageFs} watchers={watchers} middle={<SpriteInfo target={target} onPatch={patchTarget} />} />
             <SpriteSelector
               targets={project.targets} selected={target.id}
               onSelect={pickSprite} onAdd={addSprite} onUpload={uploadSprite} onDelete={deleteSprite}
+              onDuplicate={duplicateSprite} onLayer={moveLayer}
               onDropBackpack={item => dropBackpack(item, "sprites")}
             />
           </div>
@@ -455,6 +544,13 @@ export default function App() {
         {navBtn("stage", "Stage", "playTri")}
         {navBtn("data", "Variables", "group")}
       </nav>
+      {projectsOpen && (
+        <ProjectsDialog
+          current={project} currentName={projectName} recent={recent}
+          onOpen={openSaved} onSave={saveToList} onDuplicate={duplicateRecent} onDelete={deleteRecent}
+          onClose={() => setProjectsOpen(false)}
+        />
+      )}
     </div>
   )
 }

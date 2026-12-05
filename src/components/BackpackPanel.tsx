@@ -1,14 +1,11 @@
-import { useCallback, useEffect, useState, type DragEvent } from "react"
+import { useCallback, useEffect, useState, type DragEvent, type PointerEvent } from "react"
 import {
   BACKPACK_DRAG, addToBackpack, beginBackpackDrag, clearBackpack, listBackpack, removeFromBackpack,
-  endBackpackDrag,
-  type BackpackItem,
+  endBackpackDrag, startBackpackFingerDrag,
+  type BackpackItem, type BackpackPlace,
 } from "../project/backpack"
 import type { Target } from "../project/model"
 import { Icon } from "./Icons"
-
-/** Where an entry can go: a new sprite, or the selected sprite's costumes or sounds. */
-export type BackpackPlace = "sprites" | "costumes" | "sounds"
 
 interface Props {
   /** The sprite whose costumes, sounds and scripts “Add this sprite” saves. */
@@ -24,7 +21,8 @@ const KIND_LABEL = { sprite: "Sprite", costume: "Costume", sound: "Sound" }
 /**
  * The backpack is a compact strip under the toolbar, not a modal dialog, so the
  * lists it feeds stay in view on a desktop. A phone cannot drag and drop (and
- * shows one pane at a time), so tapping an entry opens the places it can go.
+ * shows one pane at a time), so tapping an entry opens the places it can go; a
+ * finger can also drag it onto a list that is on screen.
  */
 export default function BackpackPanel({ target, onClose, onPlace, onSaved }: Props) {
   const [items, setItems] = useState<BackpackItem[]>([])
@@ -62,6 +60,12 @@ export default function BackpackPanel({ target, onClose, onPlace, onSaved }: Pro
       beginBackpackDrag(item)
     },
     onDragEnd: endBackpackDrag,
+    // A finger or pen drags the entry to a list that is on screen; still letting
+    // the strip scroll sideways.
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === "mouse") return
+      startBackpackFingerDrag(item, thumbnail(item) ?? "", e.clientX, e.clientY)
+    },
   })
   const thumbnail = (item: BackpackItem) =>
     item.kind === "sprite" ? item.target?.costumes[0]?.dataUrl : item.costume?.dataUrl
@@ -114,16 +118,17 @@ export default function BackpackPanel({ target, onClose, onPlace, onSaved }: Pro
             <div
               key={item.id} {...dragProps(item)}
               title={`${KIND_LABEL[item.kind]} “${item.name}” — tap to place it, or drag it onto a list`}
-              className="flex w-[84px] shrink-0 flex-col items-center rounded-lg border border-neutral-200 bg-neutral-50 p-1 hover:border-violet-300 hover:bg-violet-50"
+              className="flex w-[96px] shrink-0 flex-col items-center rounded-lg border border-neutral-200 bg-neutral-50 p-1 hover:border-violet-300 hover:bg-violet-50"
+              style={{ touchAction: "pan-x" }}
             >
               <button
                 onClick={() => setMenu(item)} aria-haspopup="dialog"
                 className="flex w-full cursor-pointer flex-col items-center rounded-md p-0.5 active:bg-violet-100"
               >
-                <span className="flex h-10 w-full items-center justify-center">
+                <span className="flex h-11 w-full items-center justify-center">
                   {item.kind === "sound"
                     ? <Icon name="speaker" className="h-6 w-6 text-violet-500" />
-                    : <img src={thumbnail(item)} alt="" className="checker h-10 w-10 rounded object-contain" />}
+                    : <img src={thumbnail(item)} alt="" className="checker h-11 w-11 rounded object-contain" />}
                 </span>
                 <span className="mt-0.5 w-full truncate text-center text-[11px] font-medium text-neutral-700">{item.name}</span>
                 <span className="text-[9px] uppercase tracking-wide text-neutral-400">{KIND_LABEL[item.kind]}</span>
@@ -131,12 +136,12 @@ export default function BackpackPanel({ target, onClose, onPlace, onSaved }: Pro
               <span className="mt-1 flex w-full gap-1">
                 <button
                   onClick={() => setMenu(item)} title="Place into the project"
-                  className="h-8 flex-1 rounded bg-surface text-[11px] font-medium text-violet-700 shadow-sm hover:bg-violet-600 hover:text-white"
+                  className="h-10 flex-1 rounded-md bg-surface text-xs font-semibold text-violet-700 shadow-sm hover:bg-violet-600 hover:text-white"
                 >Use</button>
                 <button
                   onClick={() => remove(item)} title="Remove from the backpack" aria-label={`Remove ${item.name} from the backpack`}
-                  className="flex h-8 w-8 items-center justify-center rounded bg-surface text-neutral-400 shadow-sm hover:text-red-600"
-                ><Icon name="trash" className="h-3 w-3" /></button>
+                  className="flex h-10 w-10 items-center justify-center rounded-md bg-surface text-neutral-400 shadow-sm hover:text-red-600"
+                ><Icon name="trash" className="h-4 w-4" /></button>
               </span>
             </div>
           ))}

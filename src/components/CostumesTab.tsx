@@ -72,6 +72,7 @@ export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDr
 
       {/* Section 1: manage and select costumes */}
       <div
+        data-backpack-zone="costumes"
         onDragOver={(e: DragEvent) => { if (droppedBackpackItem(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setOver(true) } }}
         onDragLeave={() => setOver(false)}
         onDrop={(e: DragEvent) => { const it = droppedBackpackItem(e); if (!it) return; e.preventDefault(); setOver(false); onDropBackpack?.(it) }}

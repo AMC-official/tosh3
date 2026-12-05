@@ -320,6 +320,30 @@
     for (var i = 0; i < ts.length; i++) if (ts[i].isOriginal && !ts[i].isStage && nameOf(ts[i]) === name) return ts[i]
     return null
   }
+
+  // ---- stage monitors -------------------------------------------------------
+  // The panel next to the stage can pin a variable there; poll the watched ones
+  // and post their values, so a running project can be read at a glance.
+  var watching = []
+  function watchedValue(w) {
+    var t = w.scope === "global" ? vm.runtime.getTargetForStage() : spriteByName(w.sprite)
+    if (!t || !t.variables) return null
+    for (var id in t.variables) {
+      if (!Object.prototype.hasOwnProperty.call(t.variables, id)) continue
+      var v = t.variables[id]
+      if (v && v.type !== "list" && v.name === w.name) return v.value
+    }
+    return null
+  }
+  setInterval(function () {
+    if (!watching.length) return
+    var out = []
+    for (var i = 0; i < watching.length; i++) {
+      var value = watchedValue(watching[i])
+      out.push({ key: watching[i].key, text: value === null || value === undefined ? "" : String(value) })
+    }
+    post({ type: "values", values: out })
+  }, 200)
   function applyPatch(msg) {
     var t = spriteByName(msg.name)
     if (!t) return log("warn", "Change ignored: sprite \"" + msg.name + "\" isn't on the stage yet.")
@@ -433,6 +457,8 @@
         vm.start() // in case we were paused
         post({ type: "ask", question: null })
         log("event", "Stop: scripts and clones cleared")
+      } else if (msg.type === "watch") {
+        watching = Array.isArray(msg.vars) ? msg.vars : []
       } else if (msg.type === "key") {
         vm.postIOData("keyboard", { key: msg.key, isDown: msg.isDown })
         if (msg.isDown) logKey(msg.key)
