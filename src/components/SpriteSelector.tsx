@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type DragEvent } from "react"
 import type { Target } from "../project/model"
 import { SPRITE_KINDS, makeSprite, type SpriteKind } from "../project/examples"
+import { droppedBackpackItem, type BackpackItem } from "../project/backpack"
 import { Icon } from "./Icons"
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
   onAdd(kind: SpriteKind): void
   onUpload(file: File): void
   onDelete(id: string): void
+  /** A backpack entry dropped on this list. */
+  onDropBackpack?(item: BackpackItem): void
 }
 
 // real thumbnails for the built-in sprites
@@ -17,8 +20,9 @@ const THUMB: Partial<Record<SpriteKind, string>> = Object.fromEntries(
   (["Cat", "Ball", "Turtle"] as SpriteKind[]).map(k => [k, makeSprite(k, k).costumes[0].dataUrl]),
 )
 
-export default function SpriteSelector({ targets, selected, onSelect, onAdd, onUpload, onDelete }: Props) {
+export default function SpriteSelector({ targets, selected, onSelect, onAdd, onUpload, onDelete, onDropBackpack }: Props) {
   const [open, setOpen] = useState(false)
+  const [over, setOver] = useState(false)
   const file = useRef<HTMLInputElement>(null)
   const menu = useRef<HTMLDivElement>(null)
 
@@ -30,7 +34,12 @@ export default function SpriteSelector({ targets, selected, onSelect, onAdd, onU
   }, [open])
 
   return (
-    <div className="mt-2 rounded-lg border border-neutral-200 bg-surface shadow-sm">
+    <div
+      onDragOver={(e: DragEvent) => { if (droppedBackpackItem(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setOver(true) } }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e: DragEvent) => { const it = droppedBackpackItem(e); if (!it) return; e.preventDefault(); setOver(false); onDropBackpack?.(it) }}
+      className={`mt-2 rounded-lg border bg-surface shadow-sm ${over ? "border-violet-500 ring-2 ring-violet-300" : "border-neutral-200"}`}
+    >
       <div className="flex items-center justify-between border-b border-neutral-100 px-3 py-2">
         <span className="text-sm font-semibold text-neutral-700">Sprites</span>
         <div className="relative" ref={menu}>

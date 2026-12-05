@@ -5,6 +5,7 @@ import Toolbar from "./components/Toolbar"
 import DataPanel from "./components/DataPanel"
 import SpriteInfo from "./components/SpriteInfo"
 import SpriteSelector from "./components/SpriteSelector"
+import BackpackPanel from "./components/BackpackPanel"
 import CostumesTab from "./components/CostumesTab"
 import SoundsTab from "./components/SoundsTab"
 import { Icon, type IconName } from "./components/Icons"
@@ -15,6 +16,7 @@ import { costumeFromFile, importSb3, importSprite3, sniffProject } from "./proje
 import { newId, uniqueName, type Costume, type Project, type Sound, type Target } from "./project/model"
 import { addRecent, listRecent, loadAutosave, loadRecent, removeRecent, saveAutosave, type RecentEntry } from "./project/storage"
 import { useHistory } from "./project/history"
+import { addToBackpack, type BackpackItem } from "./project/backpack"
 
 type Tab = "code" | "costumes" | "sounds"
 /** Which panel is open as a full-screen sheet on phones (always null on desktop). */
@@ -28,6 +30,7 @@ export default function App() {
   const [selId, setSelId] = useState(() => project.targets[1].id)
   const [tab, setTab] = useState<Tab>("code")
   const [pane, setPane] = useState<Pane>(null)
+  const [backpackOpen, setBackpackOpen] = useState(false)
   const [stageFs, setStageFs] = useState(false) // the stage is fullscreen, so the phone sheet must sit above the bottom bar
   const [rev, setRev] = useState(0) // bumped when code is changed from outside the editor
   const [dark, setDark] = useState(() => {
@@ -272,6 +275,44 @@ export default function App() {
     if (id === selId) setSelId(project.targets[0].id)
   }
 
+  // ---- backpack: a local library reused across projects
+  const saveToBackpack = (entry: Parameters<typeof addToBackpack>[0]) =>
+    addToBackpack(entry)
+      .then(i => { player.current?.info(`Saved ${i.kind} “${i.name}” to the backpack.`); return i })
+      .catch(() => { player.current?.error("Could not save that to the backpack."); return null })
+  /** A copy of a saved sprite, with a fresh id and a name that does not clash. */
+  const addBackpackSprite = (t: Target) => {
+    pushSprite({
+      ...t,
+      id: newId(),
+      name: uniqueName(t.name, spriteNames()),
+      costumes: t.costumes.map(c => ({ ...c })),
+      sounds: t.sounds.map(s => ({ ...s })),
+    })
+  }
+  const insertCostume = (c: Costume) =>
+    edit(target.id, t => ({ ...t, costumes: [...t.costumes, { ...c, name: uniqueName(c.name, t.costumes.map(x => x.name)) }] }))
+  const insertSound = (s: Sound) =>
+    edit(target.id, t => ({ ...t, sounds: [...t.sounds, { ...s, name: uniqueName(s.name, t.sounds.map(x => x.name)) }] }))
+  /** Dropping an entry on the sprites, costumes or sounds list. */
+  const dropBackpack = (item: BackpackItem, where: "sprites" | "costumes" | "sounds") => {
+    if (item.kind === "sprite" && item.target) {
+      if (where === "sprites") return addBackpackSprite(item.target)
+      if (where === "costumes") return item.target.costumes.forEach(insertCostume)
+      return item.target.sounds.forEach(insertSound)
+    }
+    if (item.kind === "costume" && item.costume) {
+      if (where === "costumes") return insertCostume(item.costume)
+      // Dropped on the sprite list: a new sprite whose only costume is that one.
+      return pushSprite({
+        ...makeSprite("Empty (paint)", uniqueName(item.costume.name, spriteNames()), 0),
+        id: newId(),
+        costumes: [{ ...item.costume }],
+      })
+    }
+    if (item.kind === "sound" && item.sound) insertSound(item.sound)
+  }
+
   const openRecent = (id: string) => {
     if (!window.confirm("Open this recent project? This replaces the current project.")) return
     loadRecent(id).then(next => {
@@ -339,7 +380,15 @@ export default function App() {
         paddingLeft: "var(--safe-left)",
       }}
     >
-      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} recent={recent} onOpenRecent={openRecent} onDeleteRecent={deleteRecent} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} />
+      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} recent={recent} onOpenRecent={openRecent} onDeleteRecent={deleteRecent} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onBackpack={() => setBackpackOpen(o => !o)} />
+      {backpackOpen && (
+        <BackpackPanel
+          target={target}
+          onClose={() => setBackpackOpen(false)}
+          onPlace={dropBackpack}
+          onSaved={text => player.current?.info(text)}
+        />
+      )}
       <div className="flex min-h-0 flex-1">
         <aside
           className={pane === "data"
@@ -368,10 +417,20 @@ export default function App() {
               <Editor doc={target.code} docKey={`${target.id}:${rev}`} defs={defs} dark={dark} onChange={setCode} />
             </div>
             {tab === "costumes" && (
-              <CostumesTab key={target.id} target={target} onCostumes={(costumes: Costume[]) => edit(target.id, t => ({ ...t, costumes }))} />
+              <CostumesTab
+                key={target.id} target={target}
+                onCostumes={(costumes: Costume[]) => edit(target.id, t => ({ ...t, costumes }))}
+                onSaveToBackpack={c => saveToBackpack({ kind: "costume", name: c.name, costume: c })}
+                onDropBackpack={item => dropBackpack(item, "costumes")}
+              />
             )}
             {tab === "sounds" && (
-              <SoundsTab key={target.id} sounds={target.sounds} onChange={(sounds: Sound[]) => edit(target.id, t => ({ ...t, sounds }))} />
+              <SoundsTab
+                key={target.id} sounds={target.sounds}
+                onChange={(sounds: Sound[]) => edit(target.id, t => ({ ...t, sounds }))}
+                onSaveToBackpack={s => saveToBackpack({ kind: "sound", name: s.name, sound: s })}
+                onDropBackpack={item => dropBackpack(item, "sounds")}
+              />
             )}
           </div>
         </main>
@@ -386,6 +445,7 @@ export default function App() {
             <SpriteSelector
               targets={project.targets} selected={target.id}
               onSelect={pickSprite} onAdd={addSprite} onUpload={uploadSprite} onDelete={deleteSprite}
+              onDropBackpack={item => dropBackpack(item, "sprites")}
             />
           </div>
         </aside>

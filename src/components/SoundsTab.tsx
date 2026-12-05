@@ -1,11 +1,20 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type DragEvent } from "react"
 import { soundFromBlob } from "../project/audio"
 import { uniqueName, type Sound } from "../project/model"
+import { droppedBackpackItem, type BackpackItem } from "../project/backpack"
 import { Icon } from "./Icons"
 
-interface Props { sounds: Sound[]; onChange(s: Sound[]): void }
+interface Props {
+  sounds: Sound[]
+  onChange(s: Sound[]): void
+  /** Save this sound into the backpack. */
+  onSaveToBackpack(s: Sound): void
+  /** A backpack entry dropped on the sound list. */
+  onDropBackpack?(item: BackpackItem): void
+}
 
-export default function SoundsTab({ sounds, onChange }: Props) {
+export default function SoundsTab({ sounds, onChange, onSaveToBackpack, onDropBackpack }: Props) {
+  const [over, setOver] = useState(false)
   const [recording, setRecording] = useState(false)
   const [secs, setSecs] = useState(0)
   const [msg, setMsg] = useState("")
@@ -67,8 +76,13 @@ export default function SoundsTab({ sounds, onChange }: Props) {
 
   const fmt = (s: Sound) => (s.samples / s.rate).toFixed(2) + "s"
   return (
-    <div className="h-full overflow-auto bg-neutral-100 p-3">
-      <div className="mx-auto max-w-2xl rounded-xl border border-neutral-200 bg-surface p-4 shadow-sm">
+    <div
+      onDragOver={(e: DragEvent) => { if (droppedBackpackItem(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setOver(true) } }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e: DragEvent) => { const it = droppedBackpackItem(e); if (!it) return; e.preventDefault(); setOver(false); onDropBackpack?.(it) }}
+      className="h-full overflow-auto bg-neutral-100 p-3"
+    >
+      <div className={`mx-auto max-w-2xl rounded-xl border bg-surface p-4 shadow-sm ${over ? "border-violet-500 ring-2 ring-violet-300" : "border-neutral-200"}`}>
         <div className="mb-4 flex items-center gap-2">
           {recording
             ? <button onClick={stop} className="flex items-center gap-2 rounded-full bg-red-600 px-4 py-1.5 text-sm font-medium text-white shadow"><Icon name="stopSquare" className="h-4 w-4" /> Stop recording ({secs}s)</button>
@@ -91,6 +105,7 @@ export default function SoundsTab({ sounds, onChange }: Props) {
               </button>
               <input value={s.name} onChange={e => onChange(sounds.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium outline-none hover:border-neutral-300 focus:border-violet-400 focus:bg-surface" />
               <span className="text-xs tabular-nums text-neutral-500">{fmt(s)}</span>
+              <button onClick={() => onSaveToBackpack(s)} title="Save to the backpack" aria-label={`Save ${s.name} to the backpack`} className="rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-violet-600"><Icon name="backpack" className="h-4 w-4" /></button>
               <button onClick={() => { audio.current?.pause(); onChange(sounds.filter((_, j) => j !== i)) }} title="Delete" className="rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-red-600"><Icon name="close" className="h-4 w-4" /></button>
             </div>
           ))}

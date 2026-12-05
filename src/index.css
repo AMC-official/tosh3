@@ -26,6 +26,10 @@ body { overflow: hidden; overscroll-behavior: none; }
   --tosh-string: #c41a16; --tosh-number: #1d4ed8; --tosh-comment: #9ca3af;
 }
 
+/* The toolbar is one compact row that scrolls sideways on phones, with no visible scrollbar. */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 /* Tailwind v4 reads its palette from CSS variables, so re-mapping them re-themes every utility. */
 .dark {
   color-scheme: dark;

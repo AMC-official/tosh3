@@ -1,11 +1,19 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type DragEvent } from "react"
 import PaintEditor from "./PaintEditor"
 import { Icon } from "./Icons"
+import { droppedBackpackItem, type BackpackItem } from "../project/backpack"
 import { costumeFromFile } from "../project/import"
 import { svgDataUrl } from "../project/assets"
 import { uniqueName, type Costume, type Target } from "../project/model"
 
-interface Props { target: Target; onCostumes(c: Costume[]): void }
+interface Props {
+  target: Target
+  onCostumes(c: Costume[]): void
+  /** Save this costume into the backpack. */
+  onSaveToBackpack(c: Costume): void
+  /** A backpack entry dropped on the costume list. */
+  onDropBackpack?(item: BackpackItem): void
+}
 
 /** A new empty costume starts as vector (like Scratch); the editor can convert it to bitmap. */
 const blank = (name: string): Costume => ({
@@ -13,8 +21,9 @@ const blank = (name: string): Costume => ({
 })
 const checker = { backgroundImage: "repeating-conic-gradient(#e5e7eb 0% 25%, #fff 0% 50%)", backgroundSize: "10px 10px" }
 
-export default function CostumesTab({ target, onCostumes }: Props) {
+export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDropBackpack }: Props) {
   const [sel, setSel] = useState(0)
+  const [over, setOver] = useState(false)
   /** Phones/tablets show one section at a time: the costume list, or the editor for the selected costume. */
   const [view, setView] = useState<"manage" | "edit">("manage")
   const file = useRef<HTMLInputElement>(null)
@@ -63,7 +72,12 @@ export default function CostumesTab({ target, onCostumes }: Props) {
       </div>
 
       {/* Section 1: manage and select costumes */}
-      <div className={`${view === "edit" ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-neutral-200 bg-surface shadow-sm lg:w-44 lg:flex-none`}>
+      <div
+        onDragOver={(e: DragEvent) => { if (droppedBackpackItem(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setOver(true) } }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e: DragEvent) => { const it = droppedBackpackItem(e); if (!it) return; e.preventDefault(); setOver(false); onDropBackpack?.(it) }}
+        className={`${view === "edit" ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-surface shadow-sm lg:w-44 lg:flex-none ${over ? "border-violet-500 ring-2 ring-violet-300" : "border-neutral-200"}`}
+      >
         <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-2 sm:grid-cols-3 lg:flex lg:flex-col">
           {list.map((c, i) => (
             <div
@@ -79,6 +93,7 @@ export default function CostumesTab({ target, onCostumes }: Props) {
               <div className={`mt-1 flex justify-center gap-0.5 transition-opacity ${i === idx ? "" : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100"}`}>
                 <button title="Move up" aria-label={`Move ${c.name} up`} className={`rounded bg-surface px-1 text-xs shadow hover:text-violet-600 ${i === 0 ? "invisible" : ""}`} onClick={e => { e.stopPropagation(); shift(i, -1) }}><Icon name="up" className="h-3.5 w-3.5" /></button>
                 <button title="Move down" aria-label={`Move ${c.name} down`} className={`rounded bg-surface px-1 text-xs shadow hover:text-violet-600 ${i === list.length - 1 ? "invisible" : ""}`} onClick={e => { e.stopPropagation(); shift(i, 1) }}><Icon name="down" className="h-3.5 w-3.5" /></button>
+                <button title="Save to the backpack" aria-label={`Save ${c.name} to the backpack`} className="rounded bg-surface px-1 text-xs shadow hover:text-violet-600" onClick={e => { e.stopPropagation(); onSaveToBackpack(c) }}><Icon name="backpack" className="h-3.5 w-3.5" /></button>
                 <button title="Duplicate" aria-label={`Duplicate ${c.name}`} className="rounded bg-surface px-1 text-xs shadow hover:text-violet-600" onClick={e => { e.stopPropagation(); duplicate(i) }}><Icon name="copy" className="h-3.5 w-3.5" /></button>
                 {list.length > 1 && <button title="Delete" aria-label={`Delete ${c.name}`} className="rounded bg-surface px-1 text-xs shadow hover:text-red-600" onClick={e => { e.stopPropagation(); remove(i) }}><Icon name="close" className="h-3.5 w-3.5" /></button>}
               </div>

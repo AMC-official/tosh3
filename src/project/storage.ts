@@ -1,9 +1,11 @@
 import type { Project } from "./model"
 
 const DB_NAME = "tosh3"
-const DB_VERSION = 1
+// 2 adds the backpack (a library reused across projects); older databases are upgraded in place.
+const DB_VERSION = 2
 const STORE_AUTOSAVE = "autosave"
 const STORE_RECENT = "recent"
+export const STORE_BACKPACK = "backpack"
 const MAX_RECENT = 10
 
 export interface RecentEntry {
@@ -13,7 +15,7 @@ export interface RecentEntry {
   project: Project
 }
 
-function openDb(): Promise<IDBDatabase> {
+export function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === "undefined") { reject(new Error("IndexedDB unavailable")); return }
     const req = indexedDB.open(DB_NAME, DB_VERSION)
@@ -21,6 +23,7 @@ function openDb(): Promise<IDBDatabase> {
       const db = req.result
       if (!db.objectStoreNames.contains(STORE_AUTOSAVE)) db.createObjectStore(STORE_AUTOSAVE, { keyPath: "key" })
       if (!db.objectStoreNames.contains(STORE_RECENT)) db.createObjectStore(STORE_RECENT, { keyPath: "id" })
+      if (!db.objectStoreNames.contains(STORE_BACKPACK)) db.createObjectStore(STORE_BACKPACK, { keyPath: "id" })
     }
     req.onsuccess = () => resolve(req.result)
     req.onerror = () => reject(req.error)
