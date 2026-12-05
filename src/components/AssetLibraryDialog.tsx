@@ -16,6 +16,7 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
   const [query, setQuery] = useState("")
   const [category, setCategory] = useState("All")
   const [adding, setAdding] = useState<string | null>(null)
+  const [playing, setPlaying] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -51,6 +52,25 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
     if (adding) return
     setAdding(entry.id)
     try { await onAdd(entry) } finally { setAdding(null) }
+  }
+
+  const handlePlay = async (entry: AssetEntry) => {
+    if (playing) return
+    setPlaying(entry.id)
+    try {
+      const made = await entry.make()
+      const url = (made as any).dataUrl
+      if (url) {
+        const audio = new Audio(url)
+        audio.onended = () => setPlaying(null)
+        audio.onerror = () => setPlaying(null)
+        await audio.play()
+      } else {
+        setPlaying(null)
+      }
+    } catch {
+      setPlaying(null)
+    }
   }
 
   return (
@@ -96,23 +116,35 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
           {!loading && !error && (
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
               {filtered.map(e => (
-                <button
-                  key={e.id}
-                  onClick={() => handleAdd(e)}
-                  disabled={adding !== null}
-                  className="group flex flex-col items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-2 text-center transition hover:border-violet-400 hover:bg-violet-50 disabled:opacity-50"
-                  title={e.name}
-                >
-                  <div className="flex h-16 w-16 items-center justify-center">
-                    {e.thumb ? (
-                      <img src={e.thumb} alt="" className="max-h-16 max-w-16 object-contain" loading="lazy" />
-                    ) : (
-                      <Icon name="speaker" className="h-8 w-8 text-violet-600" />
-                    )}
-                  </div>
-                  <span className="w-full truncate text-xs font-medium text-neutral-700">{e.name}</span>
-                  {adding === e.id && <span className="text-[10px] text-violet-600">Adding…</span>}
-                </button>
+                <div key={e.id} className="relative">
+                  <button
+                    onClick={() => handleAdd(e)}
+                    disabled={adding !== null}
+                    className="group flex w-full flex-col items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-2 text-center transition hover:border-violet-400 hover:bg-violet-50 disabled:opacity-50"
+                    title={e.name}
+                  >
+                    <div className="flex h-16 w-16 items-center justify-center">
+                      {e.thumb ? (
+                        <img src={e.thumb} alt="" className="max-h-16 max-w-16 object-contain" loading="lazy" />
+                      ) : (
+                        <Icon name="speaker" className="h-8 w-8 text-violet-600" />
+                      )}
+                    </div>
+                    <span className="w-full truncate text-xs font-medium text-neutral-700">{e.name}</span>
+                    {adding === e.id && <span className="text-[10px] text-violet-600">Adding…</span>}
+                  </button>
+                  {e.kind === "sound" && (
+                    <button
+                      onClick={(ev) => { ev.stopPropagation(); handlePlay(e) }}
+                      disabled={playing !== null}
+                      className="absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-violet-600 text-white shadow hover:bg-violet-700 disabled:opacity-50"
+                      title="Play sound"
+                      aria-label={`Play ${e.name}`}
+                    >
+                      <Icon name={playing === e.id ? "minus" : "speaker"} className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
           )}

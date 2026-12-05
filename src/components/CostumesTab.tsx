@@ -102,10 +102,10 @@ export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDr
             </div>
           ))}
         </div>
-        <div className="flex gap-1.5 border-t border-neutral-200 p-2 lg:flex-col lg:gap-1.5">
-          <button onClick={addNew} className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-violet-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-violet-700 lg:w-full lg:text-sm"><Icon name="palette" className="h-4 w-4 shrink-0" /> Paint new {noun}</button>
-          <button onClick={() => file.current?.click()} className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 lg:w-full lg:text-sm"><Icon name="upload" className="h-4 w-4 shrink-0" /> Upload image</button>
-          {onOpenLibrary && <button onClick={onOpenLibrary} className="flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 lg:w-full lg:text-sm"><Icon name="library" className="h-4 w-4 shrink-0" /> From library</button>}
+        <div className="flex gap-1.5 overflow-x-auto border-t border-neutral-200 p-2 no-scrollbar lg:flex-col lg:gap-1.5 lg:overflow-visible">
+          <button onClick={addNew} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-violet-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-violet-700 lg:w-full lg:text-sm"><Icon name="palette" className="h-4 w-4 shrink-0" /> Paint new {noun}</button>
+          <button onClick={() => file.current?.click()} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 lg:w-full lg:text-sm"><Icon name="upload" className="h-4 w-4 shrink-0" /> Upload image</button>
+          {onOpenLibrary && <button onClick={onOpenLibrary} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 lg:w-full lg:text-sm"><Icon name="library" className="h-4 w-4 shrink-0" /> From library</button>}
           <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = "" }} />
         </div>
       </div>
