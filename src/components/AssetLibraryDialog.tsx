@@ -1,91 +1,124 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
+import type { AssetEntry, AssetKind } from "../project/assetLibrary"
+import { loadLibrary, kindCategory, ASSET_CATEGORIES } from "../project/assetLibrary"
 import { Icon } from "./Icons"
-import { ASSET_LIBRARY, ASSET_CATEGORIES, kindCategory, type AssetEntry, type AssetCategory } from "../project/assetLibrary"
 
 interface Props {
-  /** Filter to a single kind; omit to show everything. */
-  kindFilter?: AssetEntry["kind"]
-  onAdd: (entry: AssetEntry) => void
-  onClose: () => void
+  kindFilter?: AssetKind
+  onAdd(entry: AssetEntry): void | Promise<void>
+  onClose(): void
 }
 
 export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props) {
+  const [entries, setEntries] = useState<AssetEntry[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [query, setQuery] = useState("")
-  const [category, setCategory] = useState<AssetCategory>("All")
+  const [category, setCategory] = useState("All")
+  const [adding, setAdding] = useState<string | null>(null)
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
-    window.addEventListener("keydown", k)
-    return () => window.removeEventListener("keydown", k)
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+    loadLibrary(kindFilter)
+      .then(e => { if (!cancelled) setEntries(e) })
+      .catch(e => { if (!cancelled) setError(e?.message ?? String(e)) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [kindFilter])
+
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose() }
+    window.addEventListener("keydown", h)
+    return () => window.removeEventListener("keydown", h)
   }, [onClose])
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return ASSET_LIBRARY.filter(e => {
-      if (kindFilter && e.kind !== kindFilter) return false
-      if (category !== "All" && kindCategory(e.kind) !== category) return false
-      if (q && !e.name.toLowerCase().includes(q) && !e.category.toLowerCase().includes(q)) return false
-      return true
-    })
-  }, [query, category, kindFilter])
-
   const categories = kindFilter
-    ? (["All", kindCategory(kindFilter)] as AssetCategory[])
+    ? ["All", kindCategory(kindFilter)]
     : ASSET_CATEGORIES
 
+  const filtered = entries.filter(e => {
+    if (category !== "All" && e.category !== category) return false
+    if (query.trim()) {
+      const q = query.toLowerCase()
+      if (!e.name.toLowerCase().includes(q) && !e.tags.some(t => t.toLowerCase().includes(q))) return false
+    }
+    return true
+  })
+
+  const handleAdd = async (entry: AssetEntry) => {
+    if (adding) return
+    setAdding(entry.id)
+    try { await onAdd(entry) } finally { setAdding(null) }
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-3" onClick={onClose}>
-      <div
-        className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-surface shadow-xl"
-        onClick={e => e.stopPropagation()}
-        role="dialog" aria-modal="true" aria-label="Asset library"
-      >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
+      <div className="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
-          <h2 className="text-base font-semibold">Asset library</h2>
-          <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800">
+          <h2 className="text-lg font-bold text-neutral-800">Asset library (Scratch)</h2>
+          <button onClick={onClose} className="rounded-full p-1.5 text-neutral-500 hover:bg-neutral-100" aria-label="Close">
             <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
-        <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 px-4 py-2">
+        <div className="flex flex-col gap-2 border-b border-neutral-100 px-4 py-3 sm:flex-row sm:items-center">
           <input
-            autoFocus value={query} onChange={e => setQuery(e.target.value)}
+            autoFocus
+            value={query}
+            onChange={e => setQuery(e.target.value)}
             placeholder="Search assets…"
-            className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm outline-none focus:border-violet-400 focus:ring-1 focus:ring-violet-300"
+            className="flex-1 rounded-lg border border-neutral-300 px-3 py-1.5 text-sm"
           />
           <div className="flex flex-wrap gap-1">
             {categories.map(c => (
               <button
-                key={c} onClick={() => setCategory(c)}
-                className={`rounded-full px-3 py-1 text-xs font-medium ${category === c ? "bg-violet-600 text-white" : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"}`}
+                key={c}
+                onClick={() => setCategory(c)}
+                className={`rounded-full px-3 py-1 text-xs font-medium ${category === c ? "bg-violet-600 text-white" : "bg-neutral-100 text-neutral-700 hover:bg-neutral-200"}`}
               >{c}</button>
             ))}
           </div>
         </div>
-        <div className="min-h-0 flex-1 overflow-auto p-4">
-          {filtered.length === 0 ? (
-            <div className="py-10 text-center text-sm text-neutral-500">No assets match.</div>
-          ) : (
+        <div className="flex-1 overflow-auto p-4">
+          {loading && (
+            <div className="flex h-40 items-center justify-center text-sm text-neutral-500">Loading Scratch asset library…</div>
+          )}
+          {error && (
+            <div className="flex h-40 flex-col items-center justify-center gap-2 text-center text-sm text-red-600">
+              <div>Could not load the asset library.</div>
+              <div className="text-xs text-neutral-500">{error}</div>
+            </div>
+          )}
+          {!loading && !error && filtered.length === 0 && (
+            <div className="flex h-40 items-center justify-center text-sm text-neutral-500">No assets match.</div>
+          )}
+          {!loading && !error && (
             <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
               {filtered.map(e => (
                 <button
                   key={e.id}
-                  onClick={() => { onAdd(e); onClose() }}
-                  className="group flex flex-col items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-2 text-center transition hover:border-violet-400 hover:bg-violet-50"
-                  title={`Add ${e.name}`}
+                  onClick={() => handleAdd(e)}
+                  disabled={adding !== null}
+                  className="group flex flex-col items-center gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-2 text-center transition hover:border-violet-400 hover:bg-violet-50 disabled:opacity-50"
+                  title={e.name}
                 >
-                  <div className="flex h-16 w-full items-center justify-center overflow-hidden rounded-lg bg-white">
+                  <div className="flex h-16 w-16 items-center justify-center">
                     {e.thumb ? (
-                      <img src={e.thumb} alt="" className="checker h-14 w-14 object-contain" />
+                      <img src={e.thumb} alt="" className="max-h-16 max-w-16 object-contain" loading="lazy" />
                     ) : (
-                      <Icon name="speaker" className="h-8 w-8 text-neutral-400" />
+                      <Icon name="speaker" className="h-8 w-8 text-violet-600" />
                     )}
                   </div>
                   <span className="w-full truncate text-xs font-medium text-neutral-700">{e.name}</span>
-                  <span className="text-[10px] text-neutral-400">{e.category}</span>
+                  {adding === e.id && <span className="text-[10px] text-violet-600">Adding…</span>}
                 </button>
               ))}
             </div>
           )}
+        </div>
+        <div className="border-t border-neutral-100 px-4 py-2 text-xs text-neutral-400">
+          {loading ? "Fetching from Scratch's CDN…" : `${filtered.length} of ${entries.length} assets shown · Official Scratch assets (MIT license)`}
         </div>
       </div>
     </div>

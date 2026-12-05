@@ -372,13 +372,17 @@ export default function App() {
       targets: p.targets.map(t => t.isStage ? { ...t, costumes: [...t.costumes, { ...c, name: uniqueName(c.name, t.costumes.map(x => x.name)) }] } : t),
     }))
   }
-  const addAsset = (entry: AssetEntry) => {
-    const made = entry.make()
-    if (entry.kind === "sprite") pushSprite(made as Target)
-    else if (entry.kind === "backdrop") insertBackdrop(made as Costume)
-    else if (entry.kind === "costume") insertCostume(made as Costume)
-    else if (entry.kind === "sound") insertSound(made as Sound)
-    player.current?.info(`Added “${entry.name}” from the asset library.`)
+  const addAsset = async (entry: AssetEntry) => {
+    try {
+      const made = await entry.make()
+      if (entry.kind === "sprite") pushSprite(made as Target)
+      else if (entry.kind === "backdrop") insertBackdrop(made as Costume)
+      else if (entry.kind === "costume") insertCostume(made as Costume)
+      else if (entry.kind === "sound") insertSound(made as Sound)
+      player.current?.info(`Added “${entry.name}” from the asset library.`)
+    } catch (e: any) {
+      player.current?.error(`Could not add “${entry.name}”: ${e?.message ?? e}`)
+    }
   }
   /** Dropping an entry on the sprites, costumes or sounds list. */
   const dropBackpack = (item: BackpackItem, where: "sprites" | "costumes" | "sounds") => {
