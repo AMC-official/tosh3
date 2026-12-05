@@ -1,10 +1,10 @@
 # Tosh3
 
-[![Release](https://img.shields.io/badge/release-v0.4.0%20alpha-purple)](https://github.com/AMC-official/tosh3/releases)
+[![Release](https://img.shields.io/badge/release-v0.5.0%20alpha-purple)](https://github.com/AMC-official/tosh3/releases)
 [![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-> **v0.4.0 alpha** — colour literals such as `#e5484d` are now painted in their own colour in the editor, so you can see the pen colour before you run the project. Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
+> **v0.5.0 alpha** — the compiler now has a round-trip test suite (`npm test`, and in CI on every pull request): it compiles each fixture to Scratch blocks, decompiles it back to Tosh and compiles it again, so a block that the reverse path can no longer express fails the build instead of vanishing with a console warning. It already caught one (`when video motion > 10`). Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
 >
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.
@@ -56,6 +56,20 @@ npm run preview # serve the built dist/
 
 `dist/` is static output; serve it from any web server (it expects to live at the site root).
 
+## Test
+
+```bash
+npm test
+```
+
+`npm test` bundles the TypeScript tests in `test/` with esbuild (already a dev dependency) and runs them on
+Node's own test runner, so there is nothing extra to install. Each fixture in `test/fixtures/` is compiled to
+Scratch 3 blocks, decompiled back to Tosh, encoded to text, parsed and compiled again; the two block trees must
+be identical, and neither the decompiler nor the encoder may report a dropped block or statement. The fixtures
+also have to cover every block the compiler can emit: add a block to `src/compiler/blocks.ts` without a fixture
+and the suite names it. Fixtures start with a `// scope: vars | lists` comment that declares the names their
+code uses. CI runs the same command on every push to `main` and every pull request (`.github/workflows/test.yml`).
+
 ## Desktop and Android
 
 A Tauri 2 shell in `src-tauri/` wraps the same frontend for desktop (Windows,
@@ -78,6 +92,7 @@ Other scripts:
 | --- | --- |
 | `npm run grammar` | Rebuilds `src/lang/tosh.js` from `src/lang/tosh.ne`. |
 | `npm run postinstall` | Re-copies the Scratch bundles into `public/`. |
+| `npm test` | Runs the compiler round-trip suite in `test/`. |
 
 ## Using the IDE
 
@@ -125,13 +140,19 @@ The layout switches to a single-pane app under 1024px wide:
 
 ## Screenshots
 
-### Desktop
+### Desktop (1440 × 900)
 
-![Tosh3 on desktop — three-column IDE with code editor, stage, sprite properties and console](docs/assets/tosh3-desktop.png)
+| | |
+| --- | --- |
+| ![Code editor beside the variables panel and the live stage](docs/assets/tosh3-desktop-editor.png) | ![The variables panel with a value pinned onto the stage](docs/assets/tosh3-desktop-variables.png) |
+| ![The vector costume editor beside the costume list](docs/assets/tosh3-desktop-costume-editor.png) | ![The fullscreen stage with a monitor](docs/assets/tosh3-desktop-stage.png) |
 
-### Mobile
+### Mobile (390 × 844)
 
-![Tosh3 on mobile — single-pane code view with bottom navigation bar](docs/assets/tosh3-mobile-code.png)
+| | |
+| --- | --- |
+| ![Code view with the bottom navigation bar](docs/assets/tosh3-mobile-editor.png) | ![The paint editor at full height](docs/assets/tosh3-mobile-costume-editor.png) |
+| ![The stage sheet with sprite properties and the console](docs/assets/tosh3-mobile-stage.png) | ![The variables sheet](docs/assets/tosh3-mobile-variables.png) |
 
 ## Project layout
 
@@ -148,7 +169,12 @@ public/
   sandbox/                 stage iframe (scratch-vm + scratch-render)
   vendor/                  Scratch bundles copied from node_modules
   chunks/                  scratch-storage worker chunks
-scripts/copy-scratch-assets.mjs
+scripts/
+  copy-scratch-assets.mjs  copies the Scratch bundles into public/
+  test.mjs                 bundles test/*.test.ts with esbuild, runs node --test
+test/
+  roundtrip.test.ts        the Tosh -> sb3 -> Tosh round trip and block coverage
+  fixtures/                one .tosh file per area, each with its scope line
 ```
 
 ## Credits and lineage

@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1e1b29">
+<meta name="description" content="Tosh3 is a text-to-Scratch IDE: write Scratch programs as plain words, compile them into real .sb3 projects and run them on the official Scratch VM.">
 <link rel="icon" href="tosh3-logo.svg" type="image/svg+xml">
 <title>Tosh3 — Text-to-Scratch IDE</title>
 <style>
@@ -16,12 +18,14 @@
     --border: #3f3a50;
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
   body {
     margin: 0;
     font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
     line-height: 1.5;
+    overflow-x: hidden;
   }
   a { color: var(--accent2); text-decoration: none; }
   a:hover { text-decoration: underline; }
@@ -31,17 +35,33 @@
     border-bottom: 1px solid var(--border);
     position: sticky;
     top: 0;
-    background: rgba(30,27,41,0.92);
-    backdrop-filter: blur(8px);
+    z-index: 10;
+    background: rgba(30,27,41,0.86);
+    backdrop-filter: blur(10px);
   }
   .nav { display: flex; align-items: center; justify-content: space-between; }
-  .logo { font-weight: 800; font-size: 1.25rem; color: var(--text); }
+  .logo { font-weight: 800; font-size: 1.25rem; color: var(--text); display: inline-flex; align-items: center; gap: 0.1rem; }
   .logo span { color: var(--accent2); }
-  nav a { margin-left: 1.25rem; color: var(--muted); font-size: 0.95rem; }
+  .logo img { height: 1.4rem; width: auto; }
+  nav a { margin-left: 1.25rem; color: var(--muted); font-size: 0.95rem; position: relative; }
+  nav a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -0.3rem; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transform: scaleX(0); transform-origin: left; transition: transform 200ms ease;
+  }
   nav a:hover { color: var(--text); }
-  .hero {
-    padding: 4rem 0 3rem;
-    text-align: center;
+  nav a:hover::after { transform: scaleX(1); }
+
+  .hero { padding: 4.5rem 0 3.5rem; text-align: center; position: relative; }
+  /* the soft glow behind the hero, slowly breathing */
+  .hero::before {
+    content: ""; position: absolute; inset: -6rem 10% auto; height: 22rem; z-index: -1;
+    background: radial-gradient(closest-side, rgba(124,58,237,0.35), transparent 70%);
+    filter: blur(10px); animation: breathe 9s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 0.55; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.08); }
   }
   .badge {
     display: inline-block;
@@ -52,6 +72,7 @@
     font-size: 0.8rem;
     font-weight: 600;
     margin-bottom: 1rem;
+    border: 1px solid #4c4266;
   }
   h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0 0 1rem; }
   .hero p { color: var(--muted); max-width: 640px; margin: 0 auto 2rem; font-size: 1.1rem; }
@@ -62,28 +83,46 @@
     border-radius: 0.5rem;
     font-weight: 600;
     border: 1px solid var(--border);
+    transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
   }
+  .btn:hover { text-decoration: none; transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
   .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .btn-primary:hover { background: #6d28d9; text-decoration: none; }
+  .btn-primary:hover { background: #6d28d9; box-shadow: 0 10px 24px rgba(124,58,237,0.35); }
   .btn-secondary { background: var(--panel); color: var(--text); }
-  .btn-secondary:hover { background: #35304a; text-decoration: none; }
-  section { padding: 3rem 0; }
-  h2 { font-size: 1.6rem; margin: 0 0 1rem; }
+  .btn-secondary:hover { background: #35304a; border-color: var(--accent2); }
+
+  section { padding: 3.25rem 0; }
+  h2 { font-size: 1.6rem; margin: 0 0 1.25rem; }
   .grid { display: grid; gap: 1.25rem; }
   .grid-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
   .card {
-    background: var(--panel);
+    background: linear-gradient(180deg, var(--panel), #262234);
     border: 1px solid var(--border);
     border-radius: 0.75rem;
     padding: 1.25rem;
+    transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
   }
+  .card:hover { transform: translateY(-4px); border-color: #5b4b83; box-shadow: 0 16px 32px rgba(0,0,0,0.35); }
   .card h3 { margin-top: 0; }
-  .card p { color: var(--muted); font-size: 0.95rem; }
-  .shot { display: block; width: 100%; max-width: 100%; min-width: 0; height: auto; border-radius: 0.5rem; border: 1px solid var(--border); }
+  .card p { color: var(--muted); font-size: 0.95rem; margin-bottom: 0; }
+
   .shots { display: grid; gap: 1rem; }
   .shots-desktop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .shots-mobile { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); display: none; }
+  .shots-mobile { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .shot {
+    display: block; width: 100%; min-width: 0; height: auto;
+    border-radius: 0.6rem; border: 1px solid var(--border);
+    background: #16131f;
+    transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  }
+  .shot:hover { transform: translateY(-3px) scale(1.01); border-color: var(--accent2); box-shadow: 0 18px 36px rgba(0,0,0,0.4); }
+  figure { margin: 0; }
+  figcaption { color: var(--muted); font-size: 0.85rem; margin-top: 0.5rem; }
+  .label { display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent2); margin-bottom: 0.75rem; }
+
   .downloads { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  code { background: #191622; border: 1px solid var(--border); border-radius: 0.3rem; padding: 0.05rem 0.35rem; font-size: 0.9em; }
   footer {
     border-top: 1px solid var(--border);
     padding: 2rem 0;
@@ -91,23 +130,44 @@
     color: var(--muted);
     font-size: 0.9rem;
   }
+
+  /* ---- motion ---- */
+  .rise { animation: rise 620ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  .float { animation: float 6s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+  /* scroll reveals; only armed when scripting is on, so the page still reads without it */
+  .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 600ms ease; transition-delay: calc(var(--i, 0) * 70ms); }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .rise, .float, .hero::before { animation: none; }
+    .js .reveal { opacity: 1; transform: none; transition: none; }
+    .btn, .card, .shot { transition: none; }
+  }
   @media (max-width: 640px) {
-    .hero { padding: 2.5rem 0 2rem; }
+    .hero { padding: 2.75rem 0 2.25rem; }
     .nav { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
     nav { display: flex; flex-wrap: wrap; gap: 0.75rem; }
     nav a { margin-left: 0; font-size: 0.85rem; }
-    .shots-desktop { display: none; }
-    .shots-mobile { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .shots-desktop { grid-template-columns: minmax(0, 1fr); }
+    .shots-mobile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 420px) {
+    .shots-mobile { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 </head>
 <body>
 <header>
   <div class="container nav">
-    <div class="logo">tosh<span>3</span></div>
+    <div class="logo float">tosh<span>3</span></div>
     <nav>
       <a href="#features">Features</a>
       <a href="#screenshots">Screenshots</a>
+      <a href="#tests">Tests</a>
       <a href="#download">Download</a>
       <a href="https://github.com/AMC-official/tosh3" target="_blank" rel="noopener">GitHub</a>
     </nav>
@@ -116,75 +176,129 @@
 
 <main>
   <div class="container hero">
-    <div class="badge">v0.4.0 alpha · Open Source</div>
-    <h1>Text‑to‑Scratch, rebuilt</h1>
-    <p>Write Scratch programs as plain text. Tosh3 compiles them into real <code>.sb3</code> projects,
+    <div class="badge rise">v0.5.0 alpha · Open Source</div>
+    <h1 class="rise" style="--i:1">Text‑to‑Scratch, rebuilt</h1>
+    <p class="rise" style="--i:2">Write Scratch programs as plain text. Tosh3 compiles them into real <code>.sb3</code> projects,
        runs them on the official Scratch VM, and lets you edit costumes with a mobile‑friendly paint editor.</p>
-    <div class="cta">
+    <div class="cta rise" style="--i:3">
       <a class="btn btn-primary" href="#download">Download</a>
       <a class="btn btn-secondary" href="#screenshots">See screenshots</a>
     </div>
   </div>
 
   <section id="features" class="container">
-    <h2>Features</h2>
+    <h2 class="reveal">Features</h2>
     <div class="grid grid-3">
-      <div class="card">
+      <div class="card reveal" style="--i:0">
         <h3>Plain‑text Scratch</h3>
         <p>Blocks written as words, parsed with Nearley, highlighted from the same grammar.</p>
       </div>
-      <div class="card">
+      <div class="card reveal" style="--i:1">
         <h3>Live stage</h3>
         <p>Sprite properties patch into the running VM without reloading the project.</p>
       </div>
-      <div class="card">
+      <div class="card reveal" style="--i:2">
         <h3>Paint editors</h3>
         <p>Vector and bitmap costume editors with pinch‑zoom, two‑finger pan and a hand tool.</p>
       </div>
-      <div class="card">
+      <div class="card reveal" style="--i:3">
         <h3>Engine console</h3>
         <p>Script events, state changes, say/think output, warnings and errors with filters.</p>
       </div>
-      <div class="card">
-        <h3>Help & reference</h3>
-        <p>Searchable block reference plus a full syntax guide covering hats, values, expressions, conditions, variables, lists, custom blocks and the errors you are likely to hit.</p>
+      <div class="card reveal" style="--i:4">
+        <h3>Stage monitors</h3>
+        <p>Pin any variable with the eye in the Variables panel and watch its live value on the stage.</p>
       </div>
-      <div class="card">
+      <div class="card reveal" style="--i:5">
         <h3>Mobile‑first</h3>
-        <p>Bottom‑nav sheets, full‑height costume editor, keyboard‑aware typing, and a fullscreen stage with a remappable key pad and joystick for game testing.</p>
+        <p>Bottom‑nav sheets, full‑height costume editor, keyboard‑aware typing, and a fullscreen stage with a remappable key pad and joystick.</p>
       </div>
     </div>
   </section>
 
   <section id="screenshots" class="container">
-    <h2>Screenshots</h2>
+    <h2 class="reveal">Screenshots</h2>
+
+    <span class="label reveal">Desktop · 1440 × 900</span>
     <div class="shots shots-desktop">
-      <img class="shot" src="assets/tosh3-desktop.png" width="1440" height="900"
-           alt="Desktop: text editor beside the live stage, sprite properties and engine console">
-      <img class="shot" src="assets/tosh3-desktop-sprite-editor.png" width="1440" height="900"
-           alt="Desktop sprite editor: costume list, paint tools and the stage">
+      <figure class="reveal" style="--i:0">
+        <img class="shot" src="assets/tosh3-desktop-editor.png" width="1440" height="900"
+             alt="Desktop editor: the text editor beside the variables panel, the live stage, sprite properties and the console">
+        <figcaption>Code editor, variables and the live stage.</figcaption>
+      </figure>
+      <figure class="reveal" style="--i:1">
+        <img class="shot" src="assets/tosh3-desktop-variables.png" width="1440" height="900"
+             alt="Desktop variables: a variable pinned with the eye and its live value drawn over the stage">
+        <figcaption>Variables, with one pinned onto the stage.</figcaption>
+      </figure>
+      <figure class="reveal" style="--i:2">
+        <img class="shot" src="assets/tosh3-desktop-costume-editor.png" width="1440" height="900"
+             alt="Desktop costume editor: the costume list, paint tools and the vector canvas">
+        <figcaption>The costume editor and its paint tools.</figcaption>
+      </figure>
+      <figure class="reveal" style="--i:3">
+        <img class="shot" src="assets/tosh3-desktop-stage.png" width="1440" height="900"
+             alt="Desktop fullscreen stage running the project with a pinned monitor">
+        <figcaption>The fullscreen stage.</figcaption>
+      </figure>
     </div>
+
+    <span class="label reveal" style="margin-top:2rem">Phone · 390 × 844</span>
     <div class="shots shots-mobile">
-      <img class="shot" src="assets/tosh3-mobile-hand-tool.png" alt="Hand tool selected on mobile">
-      <img class="shot" src="assets/tosh3-mobile-pinch.png" alt="Pinch zoom result">
-      <img class="shot" src="assets/tosh3-mobile-costumes-manage.png" alt="Costume management grid">
-      <img class="shot" src="assets/stage-keys-dpad.png" alt="D-pad preset of the on-screen keys on the fullscreen stage">
+      <figure class="reveal" style="--i:0">
+        <img class="shot" src="assets/tosh3-mobile-editor.png" width="780" height="1688"
+             alt="Phone code view with the bottom navigation bar">
+        <figcaption>Code view.</figcaption>
+      </figure>
+      <figure class="reveal" style="--i:1">
+        <img class="shot" src="assets/tosh3-mobile-costume-editor.png" width="780" height="1688"
+             alt="Phone paint editor at full height with its tool rows">
+        <figcaption>The costume editor, full height.</figcaption>
+      </figure>
+      <figure class="reveal" style="--i:2">
+        <img class="shot" src="assets/tosh3-mobile-stage.png" width="780" height="1688"
+             alt="Phone stage sheet with the stage, sprite properties and the console">
+        <figcaption>The stage sheet.</figcaption>
+      </figure>
+      <figure class="reveal" style="--i:3">
+        <img class="shot" src="assets/tosh3-mobile-variables.png" width="780" height="1688"
+             alt="Phone variables sheet with variable, list and custom block names">
+        <figcaption>The variables sheet.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="tests" class="container">
+    <h2 class="reveal">Tests</h2>
+    <div class="card reveal">
+      <h3>Compiling is not a one‑way street</h3>
+      <p>Tosh3 compiles text into Scratch blocks — and turns Scratch blocks back into text when you open a project.
+        The round‑trip suite compiles every fixture, decompiles it, encodes it again and compiles that, and fails if
+        the two block trees differ or if either direction drops a block. It also fails when a block the compiler can
+        emit has no fixture. Run it with <code>npm test</code>; CI runs it on every push and pull request. It already
+        caught one real drop: a <code>when video motion &gt; 10</code> hat lost its space in the decompiler.</p>
     </div>
   </section>
 
   <section id="download" class="container">
-    <h2>Download</h2>
-        <p><strong>v0.4.7</strong> — the current alpha: My projects is a searchable local library (open, duplicate or delete one of up to 25 saved projects, nothing uploaded), sprites can be duplicated and moved forward or back in the drawing order, sounds can be trimmed of silence or faded in and out, any variable can be pinned onto the stage with the eye in the Variables panel to watch its live value, and a backpack entry can be dragged with a finger as well as tapped. The editor also has undo and redo, with toolbar buttons and Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y) shortcuts, grouped into quick-burst steps and capped at 50 (opening a project starts a fresh history), and the app toolbar carries the same <code>tosh3</code> wordmark as this site. On top of the full-screen stage that pads itself with the safe-area insets, Android microphone recording with the RECORD_AUDIO/MODIFY_AUDIO_SETTINGS permissions, the Sounds tab's real recording errors, the Tosh3 logo launcher icon, the phone layout below the status bar and above the gesture bar, colour literals painted in their own colour, the full syntax guide, thirteen sections with parser‑checked examples, block suggestions, the fullscreen stage, remappable on-screen keys and virtual joystick. v0.4.7 also publishes the experimental Android APK on the release page itself. Earlier builds are not published.</p>
-    <div class="downloads">
-      <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.4.7/tosh3-v0.4.7.zip">tosh3-v0.4.7.zip (source)</a>
-      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.4.7/tosh3-v0.4.7-full.zip">tosh3-v0.4.7-full.zip (built app + site)</a>
-      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.4.7">Release page (all assets, incl. the APK)</a>
+    <h2 class="reveal">Download</h2>
+    <p class="reveal"><strong>v0.5.0</strong> — the current alpha: the compiler has a round‑trip test suite that runs in CI
+      (<code>npm test</code>), and it already found and fixed a block that quietly vanished when a project was opened
+      (<code>when video motion &gt; 10</code>). On top of that, v0.4.x brought My projects, a searchable local library,
+      duplicated sprites and drawing order, sound trim and fades, variables pinned onto the stage, a finger‑friendly
+      backpack, undo and redo with toolbar buttons and Ctrl+Z / Ctrl+Shift+Z (Ctrl+Y), colour literals painted in their
+      own colour, the full syntax guide, the fullscreen stage, remappable on‑screen keys and a virtual joystick.
+      v0.5.0 also publishes the experimental Android APK on the release page itself. Earlier builds are not published.</p>
+    <div class="downloads reveal">
+      <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.5.0/tosh3-v0.5.0.zip">tosh3-v0.5.0.zip (source)</a>
+      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.5.0/tosh3-v0.5.0-full.zip">tosh3-v0.5.0-full.zip (built app + site)</a>
+      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.5.0">Release page (all assets, incl. the APK)</a>
       <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/latest/download/tosh3-android.apk">tosh3-android.apk (Android arm64, experimental)</a>
     </div>
-    <p style="margin-top:1rem; color: var(--muted); font-size:0.9rem;">
+    <p class="reveal" style="margin-top:1rem; color: var(--muted); font-size:0.9rem;">
       Requirements: Node 18+, npm 9+. No API keys needed.
     </p>
-    <p style="margin-top:0.5rem; color: var(--muted); font-size:0.9rem;">
+    <p class="reveal" style="margin-top:0.5rem; color: var(--muted); font-size:0.9rem;">
       The APK is built by CI and, on a version tag, signed and attached to that release:
       arm64 only for now, minSdk 24. Install it with <code>adb install tosh3-android.apk</code>,
       or allow installs from your file manager. It is the experimental target — the web app
@@ -204,5 +318,23 @@
     Alpha software — expect rough edges.
   </div>
 </footer>
+
+<script>
+  // Arm the scroll reveals only when scripting works, so the page reads fine without it.
+  document.documentElement.classList.add("js")
+  const items = document.querySelectorAll(".reveal")
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue
+        e.target.classList.add("in")
+        io.unobserve(e.target)
+      }
+    }, { rootMargin: "0px 0px -10% 0px" })
+    items.forEach(el => io.observe(el))
+  } else {
+    items.forEach(el => el.classList.add("in"))
+  }
+</script>
 </body>
 </html>
