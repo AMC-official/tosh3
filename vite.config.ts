@@ -27,6 +27,10 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff,woff2}"],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+        // The app is a single page with no client-side router, and /docs/ and
+        // /sandbox/ are separate static pages that must not be shadowed by the
+        // cached app shell.
+        navigateFallback: null,
       },
     }),
   ],
