@@ -20,7 +20,8 @@ name: Android APK (experimental)
 # signing").
 #
 # On a v* tag push the APK is attached to the GitHub release as
-# tosh3-android.apk, the fixed name docs/index.html links to.
+# tosh3-android.apk, the fixed name docs/index.html links to, and its SHA-256
+# replaces the pending row in the release body's checksum table.
 #
 # Untested on this machine: no Android SDK/NDK is available here, so the first
 # run in Actions is the real verification.
@@ -292,3 +293,35 @@ jobs:
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null
           gh release upload "$tag" dist-apk/tosh3-android.apk --clobber --repo "$GITHUB_REPOSITORY"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
+
+          # release.yml publishes a checksum table with a pending APK row; fill it
+          # in now that the signed APK exists. The table may still be uploading, so
+          # wait for it before editing the body.
+          body="$(mktemp)"
+          for attempt in $(seq 1 12); do
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$body"
+            if grep -q '^### Checksums (SHA-256)' "$body"; then
+              break
+            fi
+            echo "Checksum table not published yet (attempt ${attempt}/12); waiting 10s."
+            sleep 10
+          done
+          grep -q '^### Checksums (SHA-256)' "$body"
+
+          sha="$(sha256sum dist-apk/tosh3-android.apk | cut -d' ' -f1)"
+          size="$(stat -c %s dist-apk/tosh3-android.apk)"
+          python3 - "$body" "$sha" "$size" <<'PY'
+          import re
+          import sys
+
+          path, sha, size = sys.argv[1], sys.argv[2], sys.argv[3]
+          row = "| `tosh3-android.apk` | %s | `%s` |" % (size, sha)
+          text = open(path, encoding="utf-8").read()
+          new, found = re.subn(r"^\| `tosh3-android\.apk` \|.*$", lambda _: row, text, count=1, flags=re.M)
+          if not found:
+              new = text.rstrip("\n") + "\n" + row + "\n"
+          open(path, "w", encoding="utf-8").write(new)
+          PY
+          gh release edit "$tag" --notes-file "$body" --repo "$GITHUB_REPOSITORY"
+          rm -f "$body"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep 'tosh3-android.apk'
