@@ -298,19 +298,19 @@
       <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.6.3/tosh3-v0.6.3.zip">tosh3-v0.6.3.zip (source)</a>
       <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.6.3/tosh3-v0.6.3-full.zip">tosh3-v0.6.3-full.zip (built app + site)</a>
       <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.6.3">Release page (all assets, incl. the APK)</a>
-      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/latest/download/tosh3-android.apk">tosh3-android.apk (Android arm64, experimental)</a>
+      <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.6.3/tosh3-android.apk">tosh3-android.apk v0.6.3 (Android arm64, experimental)</a>
     </div>
     <details class="reveal" style="margin-top:1rem; color: var(--muted); font-size:0.85rem;">
-      <summary style="cursor:pointer;">Verify your download (SHA-256)</summary>
+      <summary style="cursor:pointer;">Verify your v0.6.3 download (SHA-256)</summary>
       <p style="margin:0.6rem 0 0.4rem;">
         Sideloading the APK means trusting a file that did not come from Play, so hash it before
         installing. Compare the result with the list below; a mismatch means the download is corrupt
         or was tampered with.
       </p>
       <ul style="list-style:none; padding:0; margin:0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:0.8rem; overflow-wrap:anywhere;">
-        <li><strong>tosh3-v0.6.3.zip</strong><br>61480ff31362159d495b86f0451a47d8a8ca058b1135c4d68c93fdab4ed33769</li>
-        <li style="margin-top:0.5rem;"><strong>tosh3-v0.6.3-full.zip</strong><br>51e624b65089f55ab7fc4591ce0759793b184dd350aa7a1491db6c2bf601452d</li>
-        <li style="margin-top:0.5rem;"><strong>tosh3-android.apk</strong><br>d91e633bf99742d17c482d32d3f7a3c3b076d581d33239e146f8551d016ee9ef</li>
+        <li><strong>tosh3-v0.6.3.zip</strong> (6,380,649 bytes)<br>61480ff31362159d495b86f0451a47d8a8ca058b1135c4d68c93fdab4ed33769</li>
+        <li style="margin-top:0.5rem;"><strong>tosh3-v0.6.3-full.zip</strong> (12,638,270 bytes)<br>51e624b65089f55ab7fc4591ce0759793b184dd350aa7a1491db6c2bf601452d</li>
+        <li style="margin-top:0.5rem;"><strong>tosh3-android.apk</strong> (v0.6.3, 11,573,840 bytes)<br>d91e633bf99742d17c482d32d3f7a3c3b076d581d33239e146f8551d016ee9ef</li>
       </ul>
       <p style="margin:0.6rem 0 0;">
         Linux: <code>sha256sum &lt;file&gt;</code> · macOS: <code>shasum -a 256 &lt;file&gt;</code> ·
@@ -324,9 +324,9 @@
       The APK is built by CI and, on a version tag, signed and attached to that release:
       arm64 only for now, minSdk 24. Install it with <code>adb install tosh3-android.apk</code>,
       or allow installs from your file manager. It is the experimental target — the web app
-      and the desktop shells stay the supported ones. The direct link resolves to the asset
-      on the newest release, so it stays current without editing this page; open the release
-      page for the APK next to the zips. <strong>Upgrading needs an uninstall for now:</strong>
+      and the desktop shells stay the supported ones. The button above is pinned to the v0.6.3
+      APK so it matches the checksum below; open the release page, or
+      <code>releases/latest</code>, for the newest build. <strong>Upgrading needs an uninstall for now:</strong>
       until the repository's four Android signing secrets are configured
       (<code>ANDROID_KEYSTORE_B64</code>, <code>ANDROID_KEYSTORE_PASSWORD</code>,
       <code>ANDROID_KEY_ALIAS</code>, <code>ANDROID_KEY_PASSWORD</code>), every tagged build
