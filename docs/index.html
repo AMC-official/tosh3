@@ -309,9 +309,14 @@
       or allow installs from your file manager. It is the experimental target — the web app
       and the desktop shells stay the supported ones. The direct link resolves to the asset
       on the newest release, so it stays current without editing this page; open the release
-      page for the APK next to the zips. If the repository's signing secrets are not set,
-      a tagged build signs with a throwaway key, so uninstall tosh3 before installing a
-      build signed differently.
+      page for the APK next to the zips. <strong>Upgrading needs an uninstall for now:</strong>
+      until the repository's four Android signing secrets are configured
+      (<code>ANDROID_KEYSTORE_B64</code>, <code>ANDROID_KEYSTORE_PASSWORD</code>,
+      <code>ANDROID_KEY_ALIAS</code>, <code>ANDROID_KEY_PASSWORD</code>), every tagged build
+      is signed with a throwaway key, so Android refuses to update an installed copy. Uninstall
+      tosh3, then install the new APK; once one stable upload keystore signs the releases,
+      later versions upgrade in place. Play Protect may still warn about a sideloaded app
+      that is not distributed through Play.
     </p>
   </section>
 </main>

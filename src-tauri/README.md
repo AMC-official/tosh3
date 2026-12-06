@@ -123,29 +123,67 @@ zipaligns and runs `apksigner` from build-tools on that unsigned APK, then
 attaches the result to the GitHub release as `tosh3-android.apk` on a `v*` tag
 push (the fixed name `docs/index.html` links to). Local builds stay unsigned.
 
-Signing needs four repository secrets:
+### Release signing (stable upload keystore)
 
-```bash
-keytool -genkeypair -v -keystore upload-keystore.jks -storetype PKCS12 \
-  -alias upload -keyalg RSA -keysize 2048 -validity 10000 \
-  -dname "CN=Tosh3, O=Tosh3, C=US"
-base64 -w0 upload-keystore.jks   # paste into ANDROID_KEYSTORE_B64
-```
+`android.yml` signs every APK it publishes. Android identifies an app by its
+signing certificate, so releases only upgrade in place when they share one
+keystore. Set these four repository secrets once and every tagged build signs
+with it:
 
-| Secret | Value |
-| --- | --- |
-| `ANDROID_KEYSTORE_B64` | base64 of `upload-keystore.jks` |
-| `ANDROID_KEYSTORE_PASSWORD` | store password |
-| `ANDROID_KEY_ALIAS` | key alias (`upload` above) |
-| `ANDROID_KEY_PASSWORD` | key password |
+1. Create the keystore with the JDK's `keytool`, outside the repository:
 
-Keep the keystore and its passwords out of the repository. Without
-`ANDROID_KEYSTORE_B64` a pull request or branch build still succeeds and uploads
-the unsigned APK as an artifact; a `v*` tag build signs with a throwaway key
-generated in the runner so the release page still gets an installable APK, which
-the docs download link points at. That throwaway signature differs on every build,
-so an upgrade needs tosh3 uninstalled first — set the four secrets for stable,
-upgradeable releases. Never publish a debug-signed APK.
+   ```bash
+   keytool -genkeypair -v -keystore tosh3-upload.jks -storetype PKCS12 \
+     -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
+     -dname "CN=Tosh3, O=Tosh3, C=US"
+   ```
+
+   `keytool` asks for the store password (at least 6 characters) and the key
+   password; press Enter for the key password to reuse the store password.
+
+2. Back up the `.jks` file and both passwords somewhere durable. If the keystore
+   is lost, no future build can update an installed tosh3 — only replace it after
+   an uninstall.
+
+3. Base64-encode it for the secret, as a single line:
+
+   ```bash
+   base64 -w0 tosh3-upload.jks > tosh3-upload.jks.b64   # macOS: base64 -i tosh3-upload.jks -o tosh3-upload.jks.b64
+   ```
+
+   On Windows PowerShell:
+
+   ```powershell
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes("tosh3-upload.jks")) | Set-Content tosh3-upload.jks.b64
+   ```
+
+   Paste from the `.b64` file rather than the terminal so the secret has no
+   stray newlines.
+
+4. In the repository, open **Settings → Secrets and variables → Actions → New
+   repository secret** and add all four:
+
+   | Secret | Value |
+   | --- | --- |
+   | `ANDROID_KEYSTORE_B64` | base64 of `tosh3-upload.jks`, one line |
+   | `ANDROID_KEYSTORE_PASSWORD` | the store password |
+   | `ANDROID_KEY_ALIAS` | the key alias (`upload` above) |
+   | `ANDROID_KEY_PASSWORD` | the key password |
+
+5. Push a `v*` tag and check the "Sign and stage APK" step in the run log: it
+   should print `Signer #1 certificate DN: CN=Tosh3, O=Tosh3, C=US` and no
+   `ANDROID_KEYSTORE_B64 is not set` warning. Verify the published asset with
+   `apksigner verify --print-certs tosh3-android.apk`; the next release then
+   installs over the previous one.
+
+Keep the keystore and its passwords out of the repository. Until the secrets
+exist, a pull request or branch build still succeeds and uploads the unsigned APK
+as an artifact, while a `v*` tag build signs with a throwaway key generated in
+the runner so the release page still gets an installable APK, which the docs
+download link points at. That throwaway signature differs on every build and
+prints `CN=tosh3 ephemeral CI key` when verified, so the released APKs (v0.6.3
+included) cannot upgrade an installed copy: uninstall tosh3 before installing a
+build signed differently. Never publish a debug-signed APK.
 
 ### CI
 
