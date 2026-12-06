@@ -16,7 +16,7 @@ export interface HighlightScope { vars: string[]; lists: string[]; custom: Custo
 
 interface Tok { type: string; text: string; offset: number }
 const WORD = new Set(["symbol", "iden"])
-const INFIX = new Set(["+", "-", "*", "/", "=", "mod", "and", "or", "contains"])
+const INFIX = new Set(["+", "-", "*", "/", "=", "mod", "and", "or", "contains", "?"])
 
 /** Allowed words for menu-valued gaps, so the highlighter can tell ambiguous blocks apart. */
 const LOOKS_EFFECTS = new Set(["color", "fisheye", "whirl", "pixelate", "mosaic", "brightness", "ghost"])
@@ -124,7 +124,7 @@ export function highlightLine(
     if (cls[t]) continue
     const tk = w[t]
     const spaced = text[tk.offset - 1] === " " && text[tk.offset + 1] === " "
-    if (((INFIX.has(tk.text) || tk.text === "?") && WORD.has(tk.type)) || ((tk.type === "langle" || tk.type === "rangle") && spaced))
+    if ((INFIX.has(tk.text) && WORD.has(tk.type)) || ((tk.type === "langle" || tk.type === "rangle") && spaced))
       cls[t] = "tosh-operators"
   }
   w.forEach((t, i) => {
