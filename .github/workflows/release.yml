@@ -6,7 +6,8 @@ name: Release
 #   - attaches both zips plus SHA256SUMS and creates the release
 #   - appends a SHA-256 checksum table; android.yml fills in the APK row and adds
 #     the APK line to SHA256SUMS
-# The web frontend is the canonical artefact; the Tauri shells are built elsewhere.
+# The web frontend is the canonical artefact. linux.yml builds the Linux
+# AppImages; the Windows, macOS and FreeBSD shells are built locally.
 
 on:
   push:
@@ -155,8 +156,14 @@ jobs:
           | \`tosh3-android.apk\` | _pending the Android build_ | _pending the Android build_ |
 
           Or download \`SHA256SUMS\` next to the files and run
-          \`sha256sum -c SHA256SUMS\` to check all of them at once. One file at a
-          time: \`sha256sum <file>\` (macOS: \`shasum -a 256 <file>\`, Windows:
+          \`sha256sum -c SHA256SUMS\` to check all of them at once.
+          <!-- tosh3-appimages:start -->
+          A \`v*\` tag also publishes \`tosh3-linux-amd64.AppImage\`,
+          \`tosh3-linux-i686.AppImage\` and \`tosh3-linux-arm64.AppImage\` from
+          \`.github/workflows/linux.yml\`, listed in \`SHA256SUMS\` too.
+          <!-- tosh3-appimages:end -->
+          One file
+          at a time: \`sha256sum <file>\` (macOS: \`shasum -a 256 <file>\`, Windows:
           \`Get-FileHash .\\<file> -Algorithm SHA256\`). A mismatch means the file is
           corrupt or was tampered with.
           <!-- tosh3-checksums:end -->
