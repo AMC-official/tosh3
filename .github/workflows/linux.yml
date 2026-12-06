@@ -93,11 +93,13 @@ jobs:
         env:
           NO_STRIP: "1"
           APPIMAGE_EXTRACT_AND_RUN: "1"
+          PKG_CONFIG_ALLOW_CROSS: "1"
         run: |
           if [ "${{ matrix.cross }}" = "true" ]; then
             # Cross-build: set up the i386 toolchain and library paths
             export CC=i686-linux-gnu-gcc
             export CXX=i686-linux-gnu-g++
+            export PKG_CONFIG_ALLOW_CROSS=1
             export PKG_CONFIG_PATH=/usr/lib/i386-linux-gnu/pkgconfig
             export PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig
             export CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER=i686-linux-gnu-gcc
@@ -106,7 +108,8 @@ jobs:
               libwebkit2gtk-4.1-dev:i386 \
               libgtk-3-dev:i386 \
               libssl-dev:i386 \
-              librsvg2-dev:i386
+              librsvg2-dev:i386 \
+              libglib2.0-dev:i386
           fi
             # Build with Tauri first
             if npx tauri build --target "${{ matrix.target }}" --bundles appimage; then
