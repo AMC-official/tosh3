@@ -60,10 +60,12 @@ Build Linux packages on the oldest distribution you support (Ubuntu 22.04 is the
 usual baseline) — a newer glibc produces binaries that will not start on older
 systems.
 
-CI builds the Linux AppImage for amd64, i686 and arm64 on every push/PR that
-touches the shell and attaches all three to the release on a `v*` tag (see
-[CI](#ci) below). A local `npx tauri build` still produces `.deb`, `.rpm` and an
-AppImage for the host architecture only.
+CI builds the Linux AppImage for amd64 and arm64 on every push/PR that
+touches the shell and attaches both to the release on a `v*` tag (see
+[CI](#ci) below). 32-bit x86 (i686) builds were deprecated due to
+unreliable cross-compilation of the GTK/WebKit stack. A local
+`npx tauri build` still produces `.deb`, `.rpm` and an AppImage for the host
+architecture only.
 
 ### FreeBSD
 
@@ -208,8 +210,7 @@ build signed with the stable keystore. Never publish a debug-signed APK.
 `.github/workflows/android.yml` builds the experimental Android shell (arm64) on
 every push/PR that touches the frontend or `src-tauri/`, and uploads the APK as
 an artifact. `.github/workflows/linux.yml` builds the desktop Linux AppImage for
-amd64, i686 (cross-compiled from the x86_64 runner) and arm64 (on GitHub's ARM
-runner, so the repository must be public), uploads each as an artifact, and on a
+amd64 and arm64 on GitHub's ARM runner, so the repository must be public), uploads each as an artifact, and on a
 `v*` tag attaches all three to the release and adds them to `SHA256SUMS`.
 Windows, macOS and FreeBSD shells are still built locally.
 
