@@ -3,8 +3,9 @@ name: Release
 # Cuts a GitHub release whenever a v* tag is pushed:
 #   - installs, runs the compiler tests, typechecks and builds the app
 #   - packs tosh3-<tag>.zip (tracked source) and tosh3-<tag>-full.zip (source + dist)
-#   - creates the release and attaches both zips
-#   - appends a SHA-256 checksum table; android.yml fills in the APK row
+#   - attaches both zips plus SHA256SUMS and creates the release
+#   - appends a SHA-256 checksum table; android.yml fills in the APK row and adds
+#     the APK line to SHA256SUMS
 # The web frontend is the canonical artefact; the Tauri shells are built elsewhere.
 
 on:
@@ -72,6 +73,12 @@ jobs:
 
           ls -lh tosh3-*.zip
 
+          # Machine-readable checksums, attached with the zips: `sha256sum -c
+          # SHA256SUMS` in the download folder verifies every asset. android.yml
+          # appends the APK line once it has built and signed it.
+          sha256sum "tosh3-${tag}.zip" "tosh3-${tag}-full.zip" > SHA256SUMS
+          cat SHA256SUMS
+
       - name: Create release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -94,6 +101,7 @@ jobs:
           gh release create "$tag" \
             "tosh3-${tag}.zip" \
             "tosh3-${tag}-full.zip" \
+            SHA256SUMS \
             --title "Tosh3 ${version}" \
             "${notes_args[@]}" \
             "${prerelease_args[@]}"
@@ -121,9 +129,11 @@ jobs:
           | \`tosh3-${tag}-full.zip\` | $(stat -c %s "tosh3-${tag}-full.zip") | \`$(sha256sum "tosh3-${tag}-full.zip" | cut -d' ' -f1)\` |
           | \`tosh3-android.apk\` | _pending the Android build_ | _pending the Android build_ |
 
-          Check a download with \`sha256sum <file>\` (macOS: \`shasum -a 256 <file>\`,
-          Windows: \`Get-FileHash .\\<file> -Algorithm SHA256\`). A mismatch means the
-          file is corrupt or was tampered with.
+          Or download \`SHA256SUMS\` next to the files and run
+          \`sha256sum -c SHA256SUMS\` to check all of them at once. One file at a
+          time: \`sha256sum <file>\` (macOS: \`shasum -a 256 <file>\`, Windows:
+          \`Get-FileHash .\\<file> -Algorithm SHA256\`). A mismatch means the file is
+          corrupt or was tampered with.
           EOF
 
           gh release edit "$tag" --notes-file "$body"
