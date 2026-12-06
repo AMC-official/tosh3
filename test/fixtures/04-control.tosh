@@ -44,6 +44,9 @@ say 'got it'
 when this sprite clicked
 say 'clicked'
 
+when stage clicked
+say 'stage clicked'
+
 when space key pressed
 say 'space'
 

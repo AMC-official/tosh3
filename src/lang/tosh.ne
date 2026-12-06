@@ -422,6 +422,7 @@ block -> hat {% id %}
 hat   -> "when" __ _greenFlag __ "clicked" {% block("whenGreenFlag") %}
        | "when" __ m_key __ "key" __ "pressed" {% block("whenKeyPressed", 2) %}
        | "when" __ "this" __ "sprite" __ "clicked" {% block("whenClicked") %}
+       | "when" __ "stage" __ "clicked" {% block("whenStageClicked") %}
        | "when" __ "backdrop" __ "switches" __ "to" __ m_backdrop {% block("whenSceneStarts", 8) %}
        | "when" __ m_triggerSensor __ ">" __ n {% block("whenSensorGreaterThan", 2, 6) %}
        | "when" __ "I" __ "receive" __ m_broadcast {% block("whenIReceive", 6) %}
@@ -531,6 +532,7 @@ simple_reporter -> "x" __ "position" {% block("xpos") %}
                  | "y" __ "position" {% block("ypos") %}
                  | "direction" {% block("heading") %}
                  | "costume" __ "#" {% block("costumeIndex") %}
+                 | "costume" __ "name" {% block("costumeName") %}
                  | "size" {% block("scale") %}
                  | "backdrop" __ "name" {% block("sceneName") %}
                  | "backdrop" __ "#" {% block("backgroundIndex") %}
@@ -538,6 +540,7 @@ simple_reporter -> "x" __ "position" {% block("xpos") %}
                  | "tempo" {% block("tempo") %}
 
 simple_predicate -> "touching" __ m_touching _ "?" {% block("touching:", 2) %}
+                  | "online" _ "?" {% block("online") %}
 
 simple_reporter -> "answer" {% block("answer") %}
 

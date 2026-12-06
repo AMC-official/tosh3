@@ -43,3 +43,4 @@ say (video direction on Stage)
 set drag mode to draggable
 set drag mode to not draggable
 say (user id)
+say <online?>

@@ -25,6 +25,9 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       workbox: {
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ["**/*.{js,css,html,svg,png,ico,woff,woff2}"],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
         // The app is a single page with no client-side router, and /docs/ and

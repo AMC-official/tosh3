@@ -25,6 +25,7 @@ set size to 50 %
 go to front
 go back 1 layers
 say (costume #)
+say (costume name)
 say (costume name of Stage)
 say (backdrop #)
 say (backdrop name)

@@ -57,6 +57,7 @@ export const OPS: Record<string, OpSpec> = {
   comeToFront: o("looks_gotofrontback", [], [{ field: "FRONT_BACK", value: "front" }]),
   "goBackByLayers:": o("looks_goforwardbackwardlayers", A(["NUM", "n"]), [{ field: "FORWARD_BACKWARD", value: "backward" }]),
   costumeIndex: o("looks_costumenumbername", [], [{ field: "NUMBER_NAME", value: "number" }]),
+  costumeName: o("looks_costumenumbername", [], [{ field: "NUMBER_NAME", value: "name" }]),
   sceneName: o("looks_backdropnumbername", [], [{ field: "NUMBER_NAME", value: "name" }]),
   backgroundIndex: o("looks_backdropnumbername", [], [{ field: "NUMBER_NAME", value: "number" }]),
   scale: o("looks_size"),
@@ -124,6 +125,7 @@ export const OPS: Record<string, OpSpec> = {
   soundLevel: o("sensing_loudness"),
   setDragMode: o("sensing_setdragmode", A(["DRAG_MODE", "F:DRAG_MODE"])),
   getUserId: o("sensing_userid"),
+  online: o("sensing_online"),
   timer: o("sensing_timer"),
   timerReset: o("sensing_resettimer"),
   "getAttribute:of:": o("sensing_of", A(["PROPERTY", "F:PROPERTY"], ["OBJECT", "M:sensing_of_object_menu:OBJECT"])),
@@ -159,6 +161,7 @@ export interface HatSpec { op: string; args: [name: string, kind: Kind][] }
 export const HATS: Record<string, HatSpec> = {
   whenGreenFlag: { op: "event_whenflagclicked", args: [] },
   whenClicked: { op: "event_whenthisspriteclicked", args: [] },
+  whenStageClicked: { op: "event_whenstageclicked", args: [] },
   whenTouching: { op: "event_whentouchingobject", args: [["TOUCHINGOBJECTMENU", "M:sensing_touchingobjectmenu:TOUCHINGOBJECTMENU"]] },
   whenCloned: { op: "control_start_as_clone", args: [] },
   whenKeyPressed: { op: "event_whenkeypressed", args: [["KEY_OPTION", "F:KEY_OPTION"]] },
