@@ -176,14 +176,27 @@ with it:
    `apksigner verify --print-certs tosh3-android.apk`; the next release then
    installs over the previous one.
 
-Keep the keystore and its passwords out of the repository. Until the secrets
-exist, a pull request or branch build still succeeds and uploads the unsigned APK
-as an artifact, while a `v*` tag build signs with a throwaway key generated in
-the runner so the release page still gets an installable APK, which the docs
-download link points at. That throwaway signature differs on every build and
-prints `CN=tosh3 ephemeral CI key` when verified, so the released APKs (v0.6.3
-included) cannot upgrade an installed copy: uninstall tosh3 before installing a
-build signed differently. Never publish a debug-signed APK.
+6. Optional but recommended: pin the certificate so a wrong keystore fails the
+   build. Read the digest from the keystore you are about to upload:
+
+   ```bash
+   keytool -list -v -keystore tosh3-upload.jks -alias upload \
+     | grep 'SHA256:'   # 64 hex chars, colons are fine
+   ```
+
+   Add it as a **repository variable** (same Settings page, **Variables** tab, not
+   Secrets): `ANDROID_CERT_SHA256`. The "Check signing certificate fingerprint"
+   step then compares it with the signed APK and fails the tag build when the
+   keystore secrets hold a different key. While the variable is unset the step
+   only prints a notice and the build continues.
+
+The four secrets are required for a `v*` tag: the "Check release signing
+secrets" step fails the run when any is missing, so a tag never publishes an
+APK signed with a throwaway key. Pull requests and branch builds still succeed
+and upload the unsigned APK as an artifact. Releases up to and including v0.6.3
+were signed with a per-build key (`CN=tosh3 ephemeral CI key`), so they cannot
+upgrade an installed copy: uninstall tosh3 once before installing the first
+build signed with the stable keystore. Never publish a debug-signed APK.
 
 ### CI
 
