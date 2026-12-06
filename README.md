@@ -146,15 +146,15 @@ The layout switches to a single-pane app under 1024px wide:
 
 | | |
 | --- | --- |
-| ![Code editor beside the variables panel and the live stage](docs/assets/tosh3-desktop-editor.png) | ![The variables panel with a value pinned onto the stage](docs/assets/tosh3-desktop-variables.png) |
-| ![The vector costume editor beside the costume list](docs/assets/tosh3-desktop-costume-editor.png) | ![The fullscreen stage with a monitor](docs/assets/tosh3-desktop-stage.png) |
+| ![Code editor beside the variables panel and the live stage](docs/assets/tosh3-desktop-editor.png?v=0.6.2) | ![The variables panel with a value pinned onto the stage](docs/assets/tosh3-desktop-variables.png?v=0.6.2) |
+| ![The vector costume editor beside the costume list](docs/assets/tosh3-desktop-costume-editor.png?v=0.6.2) | ![The fullscreen stage with a monitor](docs/assets/tosh3-desktop-stage.png?v=0.6.2) |
 
 ### Mobile (390 × 844)
 
 | | |
 | --- | --- |
-| ![Code view with the bottom navigation bar](docs/assets/tosh3-mobile-editor.png) | ![The paint editor at full height](docs/assets/tosh3-mobile-costume-editor.png) |
-| ![The stage sheet with sprite properties and the console](docs/assets/tosh3-mobile-stage.png) | ![The variables sheet](docs/assets/tosh3-mobile-variables.png) |
+| ![Code view with the bottom navigation bar](docs/assets/tosh3-mobile-editor.png?v=0.6.2) | ![The paint editor at full height](docs/assets/tosh3-mobile-costume-editor.png?v=0.6.2) |
+| ![The stage sheet with sprite properties and the console](docs/assets/tosh3-mobile-stage.png?v=0.6.2) | ![The variables sheet](docs/assets/tosh3-mobile-variables.png?v=0.6.2) |
 
 ## Project layout
 
