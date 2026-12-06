@@ -20,6 +20,12 @@ Tosh3 is a text-to-Scratch IDE: you write Scratch programs as text, and Tosh3 co
 - **Live stage** — edits to sprite properties (position, size, direction, visibility, name) are patched into the
   running VM without reloading the project; structural changes (sprites, costumes) reload it.
 - **Paint editors** — vector and bitmap costume editors with a hand tool, pinch-zoom and two-finger pan.
+- **New project** — **New** in the toolbar starts over and replaces the autosave, so a reload opens the fresh
+  project instead of the old one. It only throws work away without asking when the project is still untouched or a
+  copy is already saved in **My projects**; otherwise it warns first and points at Save.
+- **Asset library** — official Scratch sprites, costumes, backdrops and sounds, fetched from Scratch's CDN with the
+  trademarked sprites filtered out. Opening it from the costume editor follows the selected target: the sprite's
+  costumes for a sprite, backdrops only for the stage.
 - **Engine console** — script events, live state changes, `say`/`think` output, warnings and errors, with filters.
 - **Help** — `?` in the toolbar: About, a quick guide, and a searchable reference of every block the grammar accepts.
 
@@ -98,8 +104,9 @@ Other scripts:
 
 ## Using the IDE
 
-- **Toolbar** — open a Scratch project (`.sb3`; `.sb2`/`.sb` are converted by the VM first), save as `.sb3`,
-  toggle dark mode, load an example into the current sprite, and open Help.
+- **Toolbar** — start a new project, open a Scratch project (`.sb3`; `.sb2`/`.sb` are converted by the VM
+  first), save as `.sb3`, open **My projects**, the backpack and the asset library, toggle dark mode, load an
+  example into the current sprite, undo/redo, and open Help.
 - **Left panel** — global/local variable and list names, and the sprite's custom-block signatures.
 - **Editor tabs** — Code, Sprite editor (costumes) and Sounds, per sprite or the stage.
 - **Right panel** — stage with flag/pause/stop, sprite properties, the engine console and the sprite list.
@@ -116,7 +123,7 @@ The layout switches to a single-pane app under 1024px wide:
   sprite list. The stage scales to the available width.
 - **Sprite editor** — two sections: **Costumes** (a grid to add, select, reorder, duplicate, delete) and
   **Edit costume** (the paint editor with the full height). Tap a costume to edit it; use the section buttons to go
-  back to the grid.
+  back to the grid. On the stage the same tab is **Backdrops**, and its library lists backdrops only.
 - **Keyboard** — the app follows the visual viewport, so the line you are typing on stays visible above the
   on-screen keyboard. Syntax errors appear in the red status bar directly above the bottom bar.
 
