@@ -20,8 +20,8 @@ name: Android APK (experimental)
 # signing").
 #
 # On a v* tag push the APK is attached to the GitHub release as
-# tosh3-android.apk, the fixed name docs/index.html links to, and its SHA-256
-# replaces the pending row in the release body's checksum table.
+# tosh3-android.apk, its SHA-256 is added to SHA256SUMS, and the pending row in
+# the release body's checksum table is filled in.
 #
 # Untested on this machine: no Android SDK/NDK is available here, so the first
 # run in Actions is the real verification.
@@ -293,6 +293,16 @@ jobs:
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null
           gh release upload "$tag" dist-apk/tosh3-android.apk --clobber --repo "$GITHUB_REPOSITORY"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'
+
+          # The release ships SHA256SUMS with the zips; add the APK so one
+          # `sha256sum -c SHA256SUMS` covers every download.
+          sums="${RUNNER_TEMP}/sums"
+          mkdir -p "$sums"
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$sums" --clobber
+          cp dist-apk/tosh3-android.apk "$sums/tosh3-android.apk"
+          ( cd "$sums" && sha256sum tosh3-android.apk >> SHA256SUMS && cat SHA256SUMS )
+          gh release upload "$tag" "$sums/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
+          rm -rf "$sums"
 
           # release.yml publishes a checksum table with a pending APK row; fill it
           # in now that the signed APK exists. The table may still be uploading, so
