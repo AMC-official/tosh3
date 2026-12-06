@@ -383,7 +383,7 @@ jobs:
           PY
           gh release edit "$tag" --notes-file "$body" --repo "$GITHUB_REPOSITORY"
           rm -f "$body"
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep 'tosh3-android.apk'
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body | grep 'tosh3-android.apk'
 
       # A failed build or signing step leaves release.yml's pending APK row
       # advertising a download that will never appear, so say so instead.
