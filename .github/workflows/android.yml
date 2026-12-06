@@ -21,7 +21,8 @@ name: Android APK (experimental)
 #
 # On a v* tag push the APK is attached to the GitHub release as
 # tosh3-android.apk, its SHA-256 is added to SHA256SUMS, and the pending row in
-# the release body's checksum table is filled in.
+# the release body's checksum table is filled in. If the build or signing fails,
+# a failure-only step marks that row as missing instead of leaving it pending.
 #
 # Untested on this machine: no Android SDK/NDK is available here, so the first
 # run in Actions is the real verification.
@@ -335,3 +336,31 @@ jobs:
           gh release edit "$tag" --notes-file "$body" --repo "$GITHUB_REPOSITORY"
           rm -f "$body"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep 'tosh3-android.apk'
+
+      # A failed build or signing step leaves release.yml's pending APK row
+      # advertising a download that will never appear, so say so instead.
+      - name: Mark APK row unavailable
+        if: failure() && startsWith(github.ref, 'refs/tags/v')
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          body="${RUNNER_TEMP}/body.md"
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body --jq .body > "$body" || exit 0
+          grep -q '^| `tosh3-android.apk`' "$body" || exit 0
+          python3 - "$body" <<'PY'
+          import re
+          import sys
+
+          path = sys.argv[1]
+          with open(path, encoding="utf-8") as handle:
+              text = handle.read()
+          row = "| `tosh3-android.apk` | — | _no APK in this release: the Android build failed_ |"
+          text, found = re.subn(r"^\| `tosh3-android\.apk` \|.*$", lambda _: row, text, count=1, flags=re.M)
+          if found:
+              with open(path, "w", encoding="utf-8") as handle:
+                  handle.write(text)
+          PY
+          gh release edit "$tag" --notes-file "$body" --repo "$GITHUB_REPOSITORY"
