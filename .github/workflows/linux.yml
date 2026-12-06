@@ -1,177 +1,140 @@
-name: Linux AppImages
-
-# Builds the Tauri desktop shell as an AppImage for the three Linux CPU
-# families this project ships:
-#   amd64  x86_64  built natively on ubuntu-22.04
-#   i686   x86     cross-compiled on ubuntu-22.04 against the i386 archive
-#   arm64  aarch64  built natively on ubuntu-22.04-arm
-#
-# ubuntu-22.04 is the oldest Ubuntu that still packages libwebkit2gtk-4.1
-# (Tauri 2 needs 4.1) and its glibc 2.35 keeps the AppImages runnable on older
-# distributions; building on a newer image would raise that floor.
-# The arm64 build needs an ARM runner because linuxdeploy, which Tauri uses for
-# AppImages, cannot cross-compile: Tauri's own docs say ARM AppImages can only
-# be produced on ARM hardware or an emulator.
-#
-# i686 is the exception: no 32-bit ARM runner or 32-bit hosted runner exists,
-# so it is a multarch cross-build. The i386 archive has the GTK/WebKit dev packages.
-#
-# Triggered by push to main, pull_request, and workflow_dispatch.
-on:
-  push:
-    branches: [main]
-  pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: write
-
-jobs:
-  appimage:
-    name: Build AppImage (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: amd64
-            runner: ubuntu-22.04
-            target: x86_64-unknown-linux-gnu
-            cross: false
-          - arch: i686
-            runner: ubuntu-22.04
-            target: i686-unknown-linux-gnu
-            cross: true
-          - arch: arm64
-            runner: ubuntu-22.04-arm
-            target: aarch64-unknown-linux-gnu
-            cross: false
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev \
-            librsvg2-dev \
-            patchelf \
-            libssl-dev \
-            libgtk-3-dev \
-            libayatana-appindicator3-dev
-          if [ "${{ matrix.cross }}" = "true" ]; then
-            sudo dpkg --add-architecture i386
-            sudo apt-get update
-            sudo apt-get install -y \
-              gcc-multilib \
-              g++-multilib \
-              libc6-dev-i386 \
-              lib32gcc-s1 \
-              lib32stdc++6
-          fi
-
-      - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.target }}
-
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Install Tauri CLI
-        run: npm install --no-save "@tauri-apps/cli@^2"
-
-      - name: Build AppImage (${{ matrix.arch }})
-        env:
-          NO_STRIP: "1"
-          APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: |
-          if [ "${{ matrix.cross }}" = "true" ]; then
-            # Cross-build: set up the i386 toolchain and library paths
-            export CC=i686-linux-gnu-gcc
-            export CXX=i686-linux-gnu-g++
-            export PKG_CONFIG_PATH=/usr/lib/i386-linux-gnu/pkgconfig
-            export PKG_CONFIG_LIBDIR=/usr/lib/i386-linux-gnu/pkgconfig
-            export CARGO_TARGET_I686_UNKNOWN_LINUX_GNU_LINKER=i686-linux-gnu-gcc
-            # Install i386 dev packages
-            sudo apt-get install -y \
-              libwebkit2gtk-4.1-dev:i386 \
-              libgtk-3-dev:i386 \
-              libssl-dev:i386 \
-              librsvg2-dev:i386 \
-              libayatana-appindicator3-dev:i386
-          fi
-            # Build with Tauri first
-            if npx tauri build --target "${{ matrix.target }}" --bundles appimage; then
-              echo "Tauri build succeeded"
-            else
-              echo "Tauri build failed, attempting manual linuxdeploy invocation"
-              # Find the AppDir Tauri created
-              APPDIR=$(find src-tauri/target/${{ matrix.target }}/release/bundle -name "*.AppDir" -type d | head -1)
-              if [ -z "$APPDIR" ]; then
-                echo "No AppDir found, cannot proceed"
-                exit 1
-              fi
-              echo "Found AppDir: $APPDIR"
-              # Download linuxdeploy
-              wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-i386.AppImage -O /tmp/linuxdeploy-i386.AppImage
-              chmod +x /tmp/linuxdeploy-i386.AppImage
-              # Invoke linuxdeploy manually with NO_STRIP=1
-              export NO_STRIP=1
-              export APPIMAGE_EXTRACT_AND_RUN=1
-              export ARCH=i686
-              export OUTPUT="Tosh3_$(node -p "require('./package.json').version")_i386.AppImage"
-              /tmp/linuxdeploy-i386.AppImage --appimage-extract-and-run --verbosity 1 --appdir "$APPDIR" --plugin gtk --output appimage
-            fi
-
-      - name: Upload AppImage artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: tosh3-${{ matrix.arch }}.AppImage
-          path: src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
-          if-no-files-found: ignore
-
-  mark-appimages-unavailable:
-    name: Mark AppImages unavailable in release
-    runs-on: ubuntu-latest
-    if: failure() && startsWith(github.ref, 'refs/tags/v')
-    needs: appimage
-    steps:
-      - name: Update release notes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tag="${GITHUB_REF#refs/tags/}"
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" \
-            --notes "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json body -q .body | \
-              sed 's/<!-- tosh3-appimages:start -->.*<!-- tosh3-appimages:end -->/_no Linux AppImages in this release: the Linux build failed_/' )"
-
-  publish:
-    name: Publish release assets
-    runs-on: ubuntu-latest
-    needs: appimage
-    if: startsWith(github.ref, 'refs/tags/v')
-    steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          pattern: tosh3-*.AppImage
-          merge-multiple: true
-      - name: Upload to release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          tag="${GITHUB_REF#refs/tags/}"
-          for f in artifacts/*.AppImage; do
-            [ -f "$f" ] || continue
-            gh release upload "$tag" "$f" --repo "$GITHUB_REPOSITORY" --clobber
-          done
+bmFtZTogTGludXggQXBwSW1hZ2VzCgojIEJ1aWxkcyB0aGUgVGF1cmkgZGVz
+a3RvcCBzaGVsbCBhcyBhbiBBcHBJbWFnZSBmb3IgdGhlIHRocmVlIExpbnV4
+IENQVQojIGZhbWlsaWVzIHRoaXMgcHJvamVjdCBzaGlwczoKIyAgIGFtZDY0
+ICB4ODZfNjQgIGJ1aWx0IG5hdGl2ZWx5IG9uIHVidW50dS0yMi4wNAojICAg
+aTY4NiAgIHg4NiAgICAgY3Jvc3MtY29tcGlsZWQgb24gdWJ1bnR1LTIyLjA0
+IGFnYWluc3QgdGhlIGkzODYgYXJjaGl2ZQojICAgYXJtNjQgIGFhcmNoNjQg
+IGJ1aWx0IG5hdGl2ZWx5IG9uIHVidW50dS0yMi4wNC1hcm0KIwojIHVidW50
+dS0yMi4wNCBpcyB0aGUgb2xkZXN0IFVidW50dSB0aGF0IHN0aWxsIHBhY2th
+Z2VzIGxpYndlYmtpdDJndGstNC4xCiMgKFRhdXJpIDIgbmVlZHMgNC4xKSBh
+bmQgaXRzIGdsaWJjIDIuMzUga2VlcHMgdGhlIEFwcEltYWdlcyBydW5uYWJs
+ZSBvbiBvbGRlcgojIGRpc3RyaWJ1dGlvbnM7IGJ1aWxkaW5nIG9uIGEgbmV3
+ZXIgaW1hZ2Ugd291bGQgcmFpc2UgdGhhdCBmbG9vci4KIyBUaGUgYXJtNjQg
+YnVpbGQgbmVlZHMgYW4gQVJNIHJ1bm5lciBiZWNhdXNlIGxpbnV4ZGVwbG95
+LCB3aGljaCBUYXVyaSB1c2VzIGZvcgojIEFwcEltYWdlcywgY2Fubm90IGNy
+b3NzLWNvbXBpbGU6IFRhdXJpJ3Mgb3duIGRvY3Mgc2F5IEFSTSBBcHBJbWFn
+ZXMgY2FuIG9ubHkKIyBiZSBwcm9kdWNlZCBvbiBBUk0gaGFyZHdhcmUgb3Ig
+YW4gZW11bGF0b3IuCiMKIyBpNjg2IGlzIHRoZSBleGNlcHRpb246IG5vIDMy
+LWJpdCBBUk0gcnVubmVyIG9yIDMyLWJpdCBob3N0ZWQgcnVubmVyIGV4aXN0
+cywKIyBzbyBpdCBpcyBhIG11bHRhcmNoIGNyb3NzLWJ1aWxkLiBUaGUgaTM4
+NiBhcmNoaXZlIGhhcyB0aGUgR1RLL1dlYktpdCBkZXYgcGFja2FnZXMuCiMK
+IyBUcmlnZ2VyZWQgYnkgcHVzaCB0byBtYWluLCBwdWxsX3JlcXVlc3QsIGFu
+ZCB3b3JrZmxvd19kaXNwYXRjaC4Kb246CiAgcHVzaDoKICAgIGJyYW5jaGVz
+OiBbbWFpbl0KICBwdWxsX3JlcXVlc3Q6CiAgd29ya2Zsb3dfZGlzcGF0Y2g6
+CgpwZXJtaXNzaW9uczoKICBjb250ZW50czogd3JpdGUKCmpvYnM6CiAgYXBw
+aW1hZ2U6CiAgICBuYW1lOiBCdWlsZCBBcHBJbWFnZSAoJHt7IG1hdHJpeC5h
+cmNoIH19KQogICAgcnVucy1vbjogJHt7IG1hdHJpeC5ydW5uZXIgfX0KICAg
+IHN0cmF0ZWd5OgogICAgICBmYWlsLWZhc3Q6IGZhbHNlCiAgICAgIG1hdHJp
+eDoKICAgICAgICBpbmNsdWRlOgogICAgICAgICAgLSBhcmNoOiBhbWQ2NAog
+ICAgICAgICAgICBydW5uZXI6IHVidW50dS0yMi4wNAogICAgICAgICAgICB0
+YXJnZXQ6IHg4Nl82NC11bmtub3duLWxpbnV4LWdudQogICAgICAgICAgICBj
+cm9zczogZmFsc2UKICAgICAgICAgIC0gYXJjaDogaTY4NgogICAgICAgICAg
+ICBydW5uZXI6IHVidW50dS0yMi4wNAogICAgICAgICAgICB0YXJnZXQ6IGk2
+ODYtdW5rbm93bi1saW51eC1nbnUKICAgICAgICAgICAgY3Jvc3M6IHRydWUK
+ICAgICAgICAgIC0gYXJjaDogYXJtNjQKICAgICAgICAgICAgcnVubmVyOiB1
+YnVudHUtMjIuMDQtYXJtCiAgICAgICAgICAgIHRhcmdldDogYWFyY2g2NC11
+bmtub3duLWxpbnV4LWdudQogICAgICAgICAgICBjcm9zczogZmFsc2UKCiAg
+ICBzdGVwczoKICAgICAgLSBuYW1lOiBDaGVja291dAogICAgICAgIHVzZXM6
+IGFjdGlvbnMvY2hlY2tvdXRAdjQKCiAgICAgIC0gbmFtZTogU2V0IHVwIE5v
+ZGUKICAgICAgICB1c2VzOiBhY3Rpb25zL3NldHVwLW5vZGVAdjQKICAgICAg
+ICB3aXRoOgogICAgICAgICAgbm9kZS12ZXJzaW9uOiAyMAogICAgICAgICAg
+Y2FjaGU6IG5wbQoKICAgICAgLSBuYW1lOiBJbnN0YWxsIHN5c3RlbSBkZXBl
+bmRlbmNpZXMKICAgICAgICBydW46IHwKICAgICAgICAgIHN1ZG8gYXB0LWdl
+dCB1cGRhdGUKICAgICAgICAgIHN1ZG8gYXB0LWdldCBpbnN0YWxsIC15IFwK
+ICAgICAgICAgICAgbGlid2Via2l0Mmd0ay00LjEtZGV2IFwKICAgICAgICAg
+ICAgbGlicnN2ZzItZGV2IFwKICAgICAgICAgICAgcGF0Y2hlbGYgXAogICAg
+ICAgICAgICBsaWJzc2wtZGV2IFwKICAgICAgICAgICAgbGliZ3RrLTMtZGV2
+IFwKICAgICAgICAgICAgbGliYXlhdGFuYS1hcHBpbmRpY2F0b3IzLWRldgog
+ICAgICAgICAgaWYgWyAiJHt7IG1hdHJpeC5jcm9zcyB9fSIgPSAidHJ1ZSIg
+XTsgdGhlbgogICAgICAgICAgICBzdWRvIGRwa2cgLS1hZGQtYXJjaGl0ZWN0
+dXJlIGkzODYKICAgICAgICAgICAgc3VkbyBhcHQtZ2V0IHVwZGF0ZQogICAg
+ICAgICAgICBzdWRvIGFwdC1nZXQgaW5zdGFsbCAteSBcCiAgICAgICAgICAg
+ICAgZ2NjLW11bHRpbGliIFwKICAgICAgICAgICAgICBnKystbXVsdGlsaWIg
+XAogICAgICAgICAgICAgIGxpYmM2LWRldi1pMzg2IFwKICAgICAgICAgICAg
+ICBsaWIzMmdjYy1zMSBcCiAgICAgICAgICAgICAgbGliMzJzdGRjKys2CiAg
+ICAgICAgICBmaQoKICAgICAgLSBuYW1lOiBTZXR1cCBSdXN0CiAgICAgICAg
+dXNlczogZHRvbG5heS9ydXN0LXRvb2xjaGFpbkBzdGFibGUKICAgICAgICB3
+aXRoOgogICAgICAgICAgdGFyZ2V0czogJHt7IG1hdHJpeC50YXJnZXQgfX0K
+CiAgICAgIC0gbmFtZTogSW5zdGFsbCBmcm9udGVuZCBkZXBlbmRlbmNpZXMK
+ICAgICAgICBydW46IG5wbSBjaQoKICAgICAgLSBuYW1lOiBJbnN0YWxsIFRh
+dXJpIENMSQogICAgICAgIHJ1bjogbnBtIGluc3RhbGwgLS1uby1zYXZlICJA
+dGF1cmktYXBwcy9jbGlAXjIiCgogICAgICAtIG5hbWU6IEJ1aWxkIEFwcElt
+YWdlICgke3sgbWF0cml4LmFyY2ggfX0pCiAgICAgICAgZW52OgogICAgICAg
+ICAgTk9fU1RSSVA6ICIxIgogICAgICAgICAgQVBQSU1BR0VfRVhUUkFDVF9B
+TkRfUlVOOiAiMSIKICAgICAgICBydW46IHwKICAgICAgICAgIGlmIFsgIiR7
+eyBtYXRyaXguY3Jvc3MgfX0iID0gInRydWUiIF07IHRoZW4KICAgICAgICAg
+ICAgIyBDcm9zcy1idWlsZDogc2V0IHVwIHRoZSBpMzg2IHRvb2xjaGFpbiBh
+bmQgbGlicmFyeSBwYXRocwogICAgICAgICAgICBleHBvcnQgQ0M9aTY4Ni1s
+aW51eC1nbnUtZ2NjCiAgICAgICAgICAgIGV4cG9ydCBDWFg9aTY4Ni1saW51
+eC1nbnUtZysrCiAgICAgICAgICAgIGV4cG9ydCBQS0dfQ09ORklHX1BBVEg9
+L3Vzci9saWIvaTM4Ni1saW51eC1nbnUvcGtnY29uZmlnCiAgICAgICAgICAg
+IGV4cG9ydCBQS0dfQ09ORklHX0xJQkRJUj0vdXNyL2xpYi9pMzg2LWxpbnV4
+LWdudS9wa2djb25maWcKICAgICAgICAgICAgZXhwb3J0IENBUkdPX1RBUkdF
+VF9JNjg2X1VOS05PV05fTElOVVhfR05VX0xJTktFUj1pNjg2LWxpbnV4LWdu
+dS1nY2MKICAgICAgICAgICAgIyBJbnN0YWxsIGkzODYgZGV2IHBhY2thZ2Vz
+CiAgICAgICAgICAgIHN1ZG8gYXB0LWdldCBpbnN0YWxsIC15IFwKICAgICAg
+ICAgICAgICBsaWJ3ZWJraXQyZ3RrLTQuMS1kZXY6aTM4NiBcCiAgICAgICAg
+ICAgICAgbGliZ3RrLTMtZGV2OmkzODYgXAogICAgICAgICAgICAgIGxpYnNz
+bC1kZXY6aTM4NiBcCiAgICAgICAgICAgICAgbGlicnN2ZzItZGV2OmkzODYg
+XAogICAgICAgICAgICAgIGxpYmF5YXRhbmEtYXBwaW5kaWNhdG9yMy1kZXY6
+aTM4NgogICAgICAgICAgZmkKICAgICAgICAgICAgIyBCdWlsZCB3aXRoIFRh
+dXJpIGZpcnN0CiAgICAgICAgICAgIGlmIG5weCB0YXVyaSBidWlsZCAtLXRh
+cmdldCAiJHt7IG1hdHJpeC50YXJnZXQgfX0iIC0tYnVuZGxlcyBhcHBpbWFn
+ZTsgdGhlbgogICAgICAgICAgICAgIGVjaG8gIlRhdXJpIGJ1aWxkIHN1Y2Nl
+ZWRlZCIKICAgICAgICAgICAgZWxzZQogICAgICAgICAgICAgIGVjaG8gIlRh
+dXJpIGJ1aWxkIGZhaWxlZCwgYXR0ZW1wdGluZyBtYW51YWwgbGludXhkZXBs
+b3kgaW52b2NhdGlvbiIKICAgICAgICAgICAgICAjIEZpbmQgdGhlIEFwcERp
+ciBUYXVyaSBjcmVhdGVkCiAgICAgICAgICAgICAgQVBQRElSPSQoZmluZCBz
+cmMtdGF1cmkvdGFyZ2V0LyR7eyBtYXRyaXgudGFyZ2V0IH19L3JlbGVhc2Uv
+YnVuZGxlIC1uYW1lICIqLkFwcERpciIgLXR5cGUgZCB8IGhlYWQgLTEpCiAg
+ICAgICAgICAgICAgZWNobyAiRm91bmQgQXBwRGlyOiAkQVBQRElSIgogICAg
+ICAgICAgICAgICMgRG93bmxvYWQgbGludXhkZXBsb3kKICAgICAgICAgICAg
+ICB3Z2V0IC1xIGh0dHBzOi8vZ2l0aHViLmNvbS9saW51eGRlcGxveS9saW51
+eGRlcGxveS9yZWxlYXNlcy9kb3dubG9hZC9jb250aW51b3VzL2xpbnV4ZGVw
+bG95LWkzODYuQXBwSW1hZ2UgLU8gL3RtcC9saW51eGRlcGxveS1pMzg2LkFw
+cEltYWdlCiAgICAgICAgICAgICAgY2htb2QgK3ggL3RtcC9saW51eGRlcGxv
+eS1pMzg2LkFwcEltYWdlCiAgICAgICAgICAgICAgIyBJbnZva2UgbGludXhk
+ZXBsb3kgbWFudWFsbHkgd2l0aCBOT19TVFJJUD0xCiAgICAgICAgICAgICAg
+ZXhwb3J0IE5PX1NUUklQPTEKICAgICAgICAgICAgICBleHBvcnQgQVBQSU1B
+R0VfRVhUUkFDVF9BTkRfUlVOPTEKICAgICAgICAgICAgICBleHBvcnQgQVJD
+SD1pNjg2CiAgICAgICAgICAgICAgZXhwb3J0IE9VVFBVVD0iVG9zaDNfJChu
+b2RlIC1wICJyZXF1aXJlKCcuL3BhY2thZ2UuanNvbicpLnZlcnNpb24iKV9p
+Mzg2LkFwcEltYWdlIgogICAgICAgICAgICAgIC90bXAvbGludXhkZXBsb3kt
+aTM4Ni5BcHBJbWFnZSAtLWFwcGltYWdlLWV4dHJhY3QtYW5kLXJ1biAtLXZl
+cmJvc2l0eSAxIC0tYXBwZGlyICIkQVBQRElSIiAtLXBsdWdpbiBndGsgLS1v
+dXRwdXQgYXBwaW1hZ2UKICAgICAgICAgICAgZmkKCiAgICAgIC0gbmFtZTog
+VXBsb2FkIEFwcEltYWdlIGFydGlmYWN0CiAgICAgICAgdXNlczogYWN0aW9u
+cy91cGxvYWQtYXJ0aWZhY3RAdjQKICAgICAgICB3aXRoOgogICAgICAgICAg
+bmFtZTogdG9zaDMtJHt7IG1hdHJpeC5hcmNoIH19LkFwcEltYWdlCiAgICAg
+ICAgICBwYXRoOiBzcmMtdGF1cmkvdGFyZ2V0LyR7eyBtYXRyaXgudGFyZ2V0
+IH19L3JlbGVhc2UvYnVuZGxlL2FwcGltYWdlLyouQXBwSW1hZ2UKICAgICAg
+ICAgIGlmLW5vLWZpbGVzLWZvdW5kOiBpZ25vcmUKCiAgbWFyay1hcHBpbWFn
+ZXMtdW5hdmFpbGFibGU6CiAgICBuYW1lOiBNYXJrIEFwcEltYWdlcyB1bmF2
+YWlsYWJsZSBpbiByZWxlYXNlCiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0
+CiAgICBpZjogZmFpbHVyZSgpICYmIHN0YXJ0c1dpdGgoZ2l0aHViLnJlZiwg
+J3JlZnMvdGFncy92JykKICAgIG5lZWRzOiBhcHBpbWFnZQogICAgc3RlcHM6
+CiAgICAgIC0gbmFtZTogVXBkYXRlIHJlbGVhc2Ugbm90ZXMKICAgICAgICBl
+bnY6CiAgICAgICAgICBHSF9UT0tFTjogJHt7IHNlY3JldHMuR0lUSFVCX1RP
+S0VOIH19CiAgICAgICAgcnVuOiB8CiAgICAgICAgICB0YWc9IiR7R0lUSFVC
+X1JFRiNyZWZzL3RhZ3MvfSIKICAgICAgICAgIGdoIHJlbGVhc2UgZWRpdCAi
+JHRhZyIgLS1yZXBvICIkR0lUSFVCX1JFUE9TSVRPUlkiIFwKICAgICAgICAg
+ICAgLS1ub3RlcyAiJChnaCByZWxlYXNlIHZpZXcgIiR0YWciIC0tcmVwbyAi
+JEdJVEhVQl9SRVBPU0lUT1JZIiAtLWpzb24gYm9keSAtcSAuYm9keSB8IFwK
+ICAgICAgICAgICAgICBzZWQgJ3MvPCEtLSB0b3NoMy1hcHBpbWFnZXM6c3Rh
+cnQgLS0+Lio8IS0tIHRvc2gzLWFwcGltYWdlczplbmQgLS0+L19ubyBMaW51
+eCBBcHBJbWFnZXMgaW4gdGhpcyByZWxlYXNlOiB0aGUgTGludXggYnVpbGQg
+ZmFpbGVkXy8nICkiCgogIHB1Ymxpc2g6CiAgICBuYW1lOiBQdWJsaXNoIHJl
+bGVhc2UgYXNzZXRzCiAgICBydW5zLW9uOiB1YnVudHUtbGF0ZXN0CiAgICBu
+ZWVkczogYXBwaW1hZ2UKICAgIGlmOiBzdGFydHNXaXRoKGdpdGh1Yi5yZWYs
+ICdyZWZzL3RhZ3MvdicpCiAgICBzdGVwczoKICAgICAgLSBuYW1lOiBEb3du
+bG9hZCBhcnRpZmFjdHMKICAgICAgICB1c2VzOiBhY3Rpb25zL2Rvd25sb2Fk
+LWFydGlmYWN0QHY0CiAgICAgICAgd2l0aDoKICAgICAgICAgIHBhdGg6IGFy
+dGlmYWN0cwogICAgICAgICAgcGF0dGVybjogdG9zaDMtKi5BcHBJbWFnZQog
+ICAgICAgICAgbWVyZ2UtbXVsdGlwbGU6IHRydWUKICAgICAgLSBuYW1lOiBV
+cGxvYWQgdG8gcmVsZWFzZQogICAgICAgIGVudjoKICAgICAgICAgIEdIX1RP
+S0VOOiAke3sgc2VjcmV0cy5HSVRIVUJfVE9LRU4gfX0KICAgICAgICBydW46
+IHwKICAgICAgICAgIHRhZz0iJHtHSVRIVUJfUkVGI3JlZnMvdGFncy99Igog
+ICAgICAgICAgZm9yIGYgaW4gYXJ0aWZhY3RzLyouQXBwSW1hZ2U7IGRvCiAg
+ICAgICAgICAgIFsgLWYgIiRmIiBdIHx8IGNvbnRpbnVlCiAgICAgICAgICAg
+IGdoIHJlbGVhc2UgdXBsb2FkICIkdGFnIiAiJGYiIC0tcmVwbyAiJEdJVEhV
+Ql9SRVBPU0lUT1JZIiAtLWNsb2JiZXIKICAgICAgICAgIGRvbmU=
