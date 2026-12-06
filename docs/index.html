@@ -300,6 +300,23 @@
       <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.6.3">Release page (all assets, incl. the APK)</a>
       <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/latest/download/tosh3-android.apk">tosh3-android.apk (Android arm64, experimental)</a>
     </div>
+    <details class="reveal" style="margin-top:1rem; color: var(--muted); font-size:0.85rem;">
+      <summary style="cursor:pointer;">Verify your download (SHA-256)</summary>
+      <p style="margin:0.6rem 0 0.4rem;">
+        Sideloading the APK means trusting a file that did not come from Play, so hash it before
+        installing. Compare the result with the list below; a mismatch means the download is corrupt
+        or was tampered with.
+      </p>
+      <ul style="list-style:none; padding:0; margin:0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:0.8rem; overflow-wrap:anywhere;">
+        <li><strong>tosh3-v0.6.3.zip</strong><br>61480ff31362159d495b86f0451a47d8a8ca058b1135c4d68c93fdab4ed33769</li>
+        <li style="margin-top:0.5rem;"><strong>tosh3-v0.6.3-full.zip</strong><br>51e624b65089f55ab7fc4591ce0759793b184dd350aa7a1491db6c2bf601452d</li>
+        <li style="margin-top:0.5rem;"><strong>tosh3-android.apk</strong><br>d91e633bf99742d17c482d32d3f7a3c3b076d581d33239e146f8551d016ee9ef</li>
+      </ul>
+      <p style="margin:0.6rem 0 0;">
+        Linux: <code>sha256sum &lt;file&gt;</code> · macOS: <code>shasum -a 256 &lt;file&gt;</code> ·
+        Windows: <code>Get-FileHash .\&lt;file&gt; -Algorithm SHA256</code>.
+      </p>
+    </details>
     <p class="reveal" style="margin-top:1rem; color: var(--muted); font-size:0.9rem;">
       Requirements: Node 18+, npm 9+. No API keys needed.
     </p>
