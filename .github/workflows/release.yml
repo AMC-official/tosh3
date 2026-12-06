@@ -2,8 +2,9 @@ name: Release
 
 # Cuts a GitHub release whenever a v* tag is pushed:
 #   - installs, runs the compiler tests, typechecks and builds the app
-#   - packs tosh3-<tag>.zip (tracked source) and tosh3-<tag>.zip-full (source + dist)
+#   - packs tosh3-<tag>.zip (tracked source) and tosh3-<tag>-full.zip (source + dist)
 #   - creates the release and attaches both zips
+#   - appends a SHA-256 checksum table; android.yml fills in the APK row
 # The web frontend is the canonical artefact; the Tauri shells are built elsewhere.
 
 on:
@@ -96,3 +97,35 @@ jobs:
             --title "Tosh3 ${version}" \
             "${notes_args[@]}" \
             "${prerelease_args[@]}"
+
+      # Publish the hashes of what this job uploaded, so a download can be
+      # verified without trusting the transport. release-notes/<tag>.md is
+      # written before the assets exist and cannot carry them. The Android APK is
+      # built and attached by android.yml, which fills in the pending APK row.
+      - name: Append SHA-256 checksums
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          body="$(mktemp)"
+          gh release view "$tag" --json body --jq .body > "$body"
+
+          cat >> "$body" <<EOF
+
+          ### Checksums (SHA-256)
+
+          | File | Bytes | SHA-256 |
+          | --- | --- | --- |
+          | \`tosh3-${tag}.zip\` | $(stat -c %s "tosh3-${tag}.zip") | \`$(sha256sum "tosh3-${tag}.zip" | cut -d' ' -f1)\` |
+          | \`tosh3-${tag}-full.zip\` | $(stat -c %s "tosh3-${tag}-full.zip") | \`$(sha256sum "tosh3-${tag}-full.zip" | cut -d' ' -f1)\` |
+          | \`tosh3-android.apk\` | _pending the Android build_ | _pending the Android build_ |
+
+          Check a download with \`sha256sum <file>\` (macOS: \`shasum -a 256 <file>\`,
+          Windows: \`Get-FileHash .\\<file> -Algorithm SHA256\`). A mismatch means the
+          file is corrupt or was tampered with.
+          EOF
+
+          gh release edit "$tag" --notes-file "$body"
+          rm -f "$body"
+          gh release view "$tag" --json body --jq .body | head -n 40
