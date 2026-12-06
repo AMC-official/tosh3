@@ -17,7 +17,7 @@ import { scanDefines } from "./lang/defs"
 import { EXAMPLES, defaultProject, makeSprite, type SpriteKind } from "./project/examples"
 import { costumeFromFile, importSb3, importSprite3, sniffProject } from "./project/import"
 import { newId, uniqueName, type Costume, type Project, type Sound, type Target } from "./project/model"
-import { addRecent, listRecent, loadAutosave, removeRecent, saveAutosave, type RecentEntry } from "./project/storage"
+import { addRecent, clearAutosave, listRecent, loadAutosave, removeRecent, saveAutosave, type RecentEntry } from "./project/storage"
 import { useHistory } from "./project/history"
 import { addToBackpack, setBackpackZoneDrop, type BackpackItem, type BackpackPlace } from "./project/backpack"
 import type { Watcher } from "./sandbox/protocol"
@@ -217,6 +217,28 @@ export default function App() {
     a.click()
     URL.revokeObjectURL(a.href)
     player.current?.event(`Saved project.sb3 (${r.buffer.byteLength} bytes)`)
+  }
+
+  /**
+   * Start over with a fresh project (and replace the autosave, so a reload does
+   * not bring the old one back). It warns first unless the project is still
+   * untouched or a copy of it is already saved in “My projects”.
+   */
+  const newProject = () => {
+    const blank = JSON.stringify(project) === JSON.stringify(initialProject)
+    const saved = recent.some(e => JSON.stringify(e.project) === JSON.stringify(project))
+    if (!blank && !saved && !window.confirm(
+      "This project has no copy in “My projects” yet. Start a new one and lose these changes?\n\n" +
+      "Cancel keeps this project; save it in “My projects” first to keep a copy.",
+    )) return
+    const next = defaultProject()
+    clearAutosave().catch(() => { /* storage blocked */ })
+    resetProject(next)
+    setProjectName("Untitled")
+    setSelId(next.targets[1].id)
+    setRev(r => r + 1)
+    setTab("code")
+    player.current?.info("Started a new project.")
   }
 
   // Reload the stage for structural changes only (sprites, costumes, starting costume).
@@ -489,7 +511,7 @@ export default function App() {
         paddingLeft: "var(--safe-left)",
       }}
     >
-      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} onAssets={() => { setAssetLibraryFilter(undefined); setAssetLibraryOpen(true) }} />
+      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onNew={newProject} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} onAssets={() => { setAssetLibraryFilter(undefined); setAssetLibraryOpen(true) }} />
       {backpackOpen && (
         <BackpackPanel
           target={target}
@@ -532,7 +554,7 @@ export default function App() {
                 onCostumes={(costumes: Costume[]) => edit(target.id, t => ({ ...t, costumes }))}
                 onSaveToBackpack={c => saveToBackpack({ kind: "costume", name: c.name, costume: c })}
                 onDropBackpack={item => dropBackpack(item, "costumes")}
-                onOpenLibrary={() => { setAssetLibraryFilter("costume"); setAssetLibraryOpen(true) }}
+                onOpenLibrary={() => { setAssetLibraryFilter(target.isStage ? "backdrop" : "costume"); setAssetLibraryOpen(true) }}
               />
             )}
             {tab === "sounds" && (

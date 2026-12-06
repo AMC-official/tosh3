@@ -14,6 +14,8 @@ interface Props {
   canRedo: boolean
   onUndo(): void
   onRedo(): void
+  /** Start over with a fresh project (the autosave is replaced too). */
+  onNew(): void
   onBackpack(): void
   /** Open the local library of saved projects. */
   onProjects(): void
@@ -23,7 +25,7 @@ interface Props {
 
 const btn = "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2.5 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-200 sm:px-3"
 
-export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, canUndo, canRedo, onUndo, onRedo, onBackpack, onProjects, onAssets }: Props) {
+export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, canUndo, canRedo, onUndo, onRedo, onNew, onBackpack, onProjects, onAssets }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [help, setHelp] = useState(false)
 
@@ -38,6 +40,9 @@ export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExam
           </span>
           <span className="hidden text-sm text-neutral-400 sm:inline">· {projectName}</span>
         </div>
+        <button onClick={onNew} title="New project: start over, replacing the autosave" aria-label="New project" className={btn}>
+          <Icon name="newFile" className="h-4 w-4" /> <span className="hidden sm:inline">New</span>
+        </button>
         <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo"
