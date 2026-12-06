@@ -165,6 +165,7 @@ export const EXPRESSION_HELP: { syntax: string; desc: string }[] = [
   { syntax: "1 = 2", desc: "True when both values are equal (text is compared too)." },
   { syntax: "<> and <>", desc: "True only when both conditions are true." },
   { syntax: "<> or <>", desc: "True when either condition is true." },
+  { syntax: "'hello' contains 'a'", desc: "True when the first text contains the second (not case-sensitive)." },
 ]
 
 /** Custom blocks are discovered from the code, so they are not grammar patterns. */

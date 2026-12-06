@@ -152,6 +152,7 @@ export const OPS: Record<string, OpSpec> = {
   "|": o("operator_or", A(["OPERAND1", "b"], ["OPERAND2", "b"])),
   not: o("operator_not", A(["OPERAND", "b"])),
   "concatenate:with:": o("operator_join", A(["STRING1", "s"], ["STRING2", "s"])),
+  "contains": o("operator_contains", A(["STRING1", "s"], ["STRING2", "s"])),
   "letter:of:": o("operator_letter_of", A(["LETTER", "n"], ["STRING", "s"])),
   "stringLength:": o("operator_length", A(["STRING", "s"])),
 }

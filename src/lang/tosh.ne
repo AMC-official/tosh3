@@ -190,6 +190,7 @@ b6 -> sb __ "<" __ sb {% block("<", 0, 4) %}
     | sb __ ">" __ sb {% block(">", 0, 4) %}
     | sb __ "=" __ sb {% block("=", 0, 4) %}
     | m_list __ "contains" __ sb _ "?" {% block("list:contains:", 0, 4) %}
+    | sb __ "contains" __ sb _ "?" {% block("contains", 0, 4) %}
     | predicate {% id %}
     | b2 {% id %}
 

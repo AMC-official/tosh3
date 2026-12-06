@@ -179,6 +179,7 @@ let ParserRules = [
     {"name": "b6", "symbols": ["sb", "__", {"literal":">"}, "__", "sb"], "postprocess": block(">", 0, 4)},
     {"name": "b6", "symbols": ["sb", "__", {"literal":"="}, "__", "sb"], "postprocess": block("=", 0, 4)},
     {"name": "b6", "symbols": ["m_list", "__", {"literal":"contains"}, "__", "sb", "_", {"literal":"?"}], "postprocess": block("list:contains:", 0, 4)},
+    {"name": "b6", "symbols": ["sb", "__", {"literal":"contains"}, "__", "sb", "_", {"literal":"?"}], "postprocess": block("contains", 0, 4)},
     {"name": "b6", "symbols": ["predicate"], "postprocess": id},
     {"name": "b6", "symbols": ["b2"], "postprocess": id},
     {"name": "b2", "symbols": ["b_parens"], "postprocess": id},

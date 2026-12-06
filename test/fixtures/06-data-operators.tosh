@@ -54,3 +54,4 @@ say <score = 'one'>
 say <key space pressed? and mouse down?>
 say <key space pressed? or mouse down?>
 say <not mouse down?>
+say <'hello' contains 'a'?>

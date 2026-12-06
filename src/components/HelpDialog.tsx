@@ -303,6 +303,8 @@ say (10 ^ of 2)`}</Code>
                     <K>highscores contains 'Bob'?</K>.</>,
                   <><K>and</K> / <K>or</K> combine conditions (left to right, after the comparisons); <K>not</K>
                     negates the condition that follows it.</>,
+                  <><K>contains</K> checks text: <K>'hello' contains 'a'?</K> is true when the first text includes the
+                    second, ignoring case.</>,
                   <>Angle brackets are optional grouping: <K>if score &gt; 5 then</K> and
                     <K>if &lt;score &gt; 5&gt; then</K> are the same. Parentheses are <i>not</i> — they group values,
                     so <K>if (score &gt; 5) then</K> is an error.</>,

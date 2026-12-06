@@ -16,7 +16,7 @@ export interface HighlightScope { vars: string[]; lists: string[]; custom: Custo
 
 interface Tok { type: string; text: string; offset: number }
 const WORD = new Set(["symbol", "iden"])
-const INFIX = new Set(["+", "-", "*", "/", "=", "mod", "and", "or"])
+const INFIX = new Set(["+", "-", "*", "/", "=", "mod", "and", "or", "contains"])
 
 /** Allowed words for menu-valued gaps, so the highlighter can tell ambiguous blocks apart. */
 const LOOKS_EFFECTS = new Set(["color", "fisheye", "whirl", "pixelate", "mosaic", "brightness", "ghost"])

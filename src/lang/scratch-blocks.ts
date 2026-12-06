@@ -165,6 +165,7 @@ export const commands: Record<string, BlockInfo> = {
   "|": {category: "operators", shape: "predicate", spec: "%b or %b"},
   "not": {category: "operators", shape: "predicate", spec: "not %b"},
   "concatenate:with:": {category: "operators", shape: "reporter", spec: "join %s %s"},
+  "contains": {category: "operators", shape: "predicate", spec: "%s contains %s?"},
   "letter:of:": {category: "operators", shape: "reporter", spec: "letter %n of %s"},
   "stringLength:": {category: "operators", shape: "reporter", spec: "length of %s"},
   "%": {category: "operators", shape: "reporter", spec: "%n mod %n"},
