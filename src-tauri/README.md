@@ -60,6 +60,11 @@ Build Linux packages on the oldest distribution you support (Ubuntu 22.04 is the
 usual baseline) — a newer glibc produces binaries that will not start on older
 systems.
 
+CI builds the Linux AppImage for amd64, i686 and arm64 on every push/PR that
+touches the shell and attaches all three to the release on a `v*` tag (see
+[CI](#ci) below). A local `npx tauri build` still produces `.deb`, `.rpm` and an
+AppImage for the host architecture only.
+
 ### FreeBSD
 
 Tauri builds and runs on FreeBSD. The `tauri`, `tauri-runtime`,
@@ -92,8 +97,8 @@ crates themselves handle FreeBSD.
 ## Android (experimental)
 
 The Android app is the experimental target here — the desktop builds above and
-the web app are the supported ones. It is the only shell CI builds for now, so
-breakage shows up there first.
+the web app are the supported ones. It is the only mobile shell CI builds for
+now, so Android breakage shows up there first.
 
 Requirements:
 
@@ -200,9 +205,13 @@ build signed with the stable keystore. Never publish a debug-signed APK.
 
 ### CI
 
-`.github/workflows/android.yml` builds **only** the experimental Android shell,
-arm64, on every push/PR that touches the frontend or `src-tauri/`, and uploads
-the APK as an artifact. Desktop shells — including FreeBSD — are built locally.
+`.github/workflows/android.yml` builds the experimental Android shell (arm64) on
+every push/PR that touches the frontend or `src-tauri/`, and uploads the APK as
+an artifact. `.github/workflows/linux.yml` builds the desktop Linux AppImage for
+amd64, i686 (cross-compiled from the x86_64 runner) and arm64 (on GitHub's ARM
+runner, so the repository must be public), uploads each as an artifact, and on a
+`v*` tag attaches all three to the release and adds them to `SHA256SUMS`.
+Windows, macOS and FreeBSD shells are still built locally.
 
 ## Icons
 
