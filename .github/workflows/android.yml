@@ -24,6 +24,10 @@ name: Android APK (experimental)
 # the release body's checksum table is filled in. If the build or signing fails,
 # a failure-only step marks that row as missing instead of leaving it pending.
 #
+# When the ANDROID_CERT_SHA256 repository variable is set, the signed APK must
+# carry that certificate fingerprint, so a regenerated keystore fails the tag
+# build instead of shipping an APK that cannot upgrade an installed copy.
+#
 # Untested on this machine: no Android SDK/NDK is available here, so the first
 # run in Actions is the real verification.
 
@@ -266,6 +270,50 @@ jobs:
           rm -f "$keystore" "$aligned"
           echo "signed=true" >> "$GITHUB_OUTPUT"
           ls -lh "$out"
+
+      # The secrets only prove a keystore exists, not that it is the one previous
+      # releases were signed with: a regenerated keystore signs fine and still
+      # cannot upgrade an installed copy. Pin the certificate in the
+      # ANDROID_CERT_SHA256 repository variable (Settings -> Secrets and variables
+      # -> Actions -> Variables) and this step rejects any other key. It skips
+      # while the variable is unset, so forks and first-time setup keep working.
+      - name: Check signing certificate fingerprint
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          EXPECTED: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${EXPECTED:-}" ]; then
+            echo "::notice::ANDROID_CERT_SHA256 is not set, so the APK's signing certificate is not pinned. See src-tauri/README.md, 'Release signing'."
+            exit 0
+          fi
+
+          normalize() { printf '%s' "$1" | tr -d '[:space:]:' | tr 'A-F' 'a-f'; }
+          expected="$(normalize "$EXPECTED")"
+          case "$expected" in
+            *[!0-9a-f]*)
+              echo "::error::ANDROID_CERT_SHA256 is not a SHA-256 hex digest: it must be 64 hex characters (colons and spaces are ignored)."
+              exit 1
+              ;;
+          esac
+          if [ "${#expected}" -ne 64 ]; then
+            echo "::error::ANDROID_CERT_SHA256 has ${#expected} hex characters; a SHA-256 digest has 64."
+            exit 1
+          fi
+
+          toolchain="${ANDROID_HOME}/build-tools/34.0.0"
+          actual="$(normalize "$("$toolchain/apksigner" verify --print-certs dist-apk/tosh3-android.apk \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')")"
+          if [ -z "$actual" ]; then
+            echo "::error::Could not read the APK's signing certificate SHA-256 digest from apksigner."
+            exit 1
+          fi
+          echo "APK certificate SHA-256: $actual"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::The APK is signed with the wrong certificate: expected ${expected} (ANDROID_CERT_SHA256), got ${actual}. The keystore secrets hold a different key, and an APK signed with it cannot upgrade an installed copy. Restore the upload keystore that signed the previous release, or change ANDROID_CERT_SHA256 only when you deliberately start a new identity, which makes every user uninstall first."
+            exit 1
+          fi
+          echo "Signing certificate matches ANDROID_CERT_SHA256."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
