@@ -1,9 +1,9 @@
 name: Android APK (experimental)
 
 # Builds the Tauri Android shell, which is the experimental target: the web app
-# and the desktop shells (Windows, macOS, Linux, FreeBSD) are the supported ones
-# and are built locally (see src-tauri/README.md). This workflow is the only
-# mobile/desktop shell CI for now, so Android breakage shows up here first.
+# and the desktop shells (Windows, macOS, Linux, FreeBSD) are the supported ones.
+# Linux AppImages are built by linux.yml; the other desktop shells are built
+# locally (see src-tauri/README.md). Android breakage shows up here first.
 #
 # The release APK is signed with these repository secrets when they are set:
 #   ANDROID_KEYSTORE_B64        base64 of the upload keystore (.jks/.p12)
@@ -350,7 +350,7 @@ jobs:
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$sums" --clobber
           cp dist-apk/tosh3-android.apk "$sums/tosh3-android.apk"
           ( cd "$sums" && sha256sum tosh3-android.apk >> SHA256SUMS && cat SHA256SUMS )
-          gh release upload "$tag" "$sums/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$sums/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
           rm -rf "$sums"
 
           # release.yml publishes a checksum table with a pending APK row; fill it
