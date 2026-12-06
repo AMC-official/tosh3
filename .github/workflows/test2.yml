@@ -1,0 +1,6 @@
+name: Linux AppImages
+
+# This is a test
+on:
+  push:
+    branches: [main]
