@@ -12,11 +12,12 @@ name: Android APK (experimental)
 #   ANDROID_KEY_PASSWORD        key password
 #
 # Without them a fork or pull request still succeeds and uploads the unsigned APK
-# as an artifact, so CI never fails just because there is no signing key. On a v*
-# tag push a throwaway key is generated so the release still gets an installable
-# APK: docs/index.html links to it and the link must not 404. That throwaway
-# signature changes every build, so upgrades need an uninstall; set the four
-# secrets for stable, upgradeable releases.
+# as an artifact, so CI never fails just because there is no signing key. A v*
+# tag push publishes tosh3-android.apk (docs/index.html links to it), so a tag
+# build fails when any of the four secrets is missing: a throwaway-signed APK
+# cannot upgrade an installed copy, and publishing one silently is worse than a
+# red run. Tag only after the secrets exist (src-tauri/README.md, "Release
+# signing").
 #
 # On a v* tag push the APK is attached to the GitHub release as
 # tosh3-android.apk, the fixed name docs/index.html links to.
@@ -72,6 +73,36 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      # Fail before the long build rather than at signing time. See the header:
+      # a tag releases an APK that must upgrade in place, which needs the stable
+      # upload keystore.
+      - name: Check release signing secrets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=""
+          for name in ANDROID_KEYSTORE_B64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            case "$name" in
+              ANDROID_KEYSTORE_B64) value="${KEYSTORE_B64:-}" ;;
+              ANDROID_KEYSTORE_PASSWORD) value="${KEYSTORE_PASSWORD:-}" ;;
+              ANDROID_KEY_ALIAS) value="${KEY_ALIAS:-}" ;;
+              ANDROID_KEY_PASSWORD) value="${KEY_PASSWORD:-}" ;;
+            esac
+            if [ -z "$value" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::A v* tag publishes tosh3-android.apk, which must be signed with the stable upload keystore so it upgrades an installed copy, but these secrets are not set:$missing. Add them under Settings -> Secrets and variables -> Actions (src-tauri/README.md, 'Release signing'), then re-run this workflow, or delete the tag."
+            exit 1
+          fi
+          echo "All four Android signing secrets are set."
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -198,19 +229,11 @@ jobs:
           if [ -z "${KEYSTORE_B64:-}" ]; then
             case "${GITHUB_REF:-}" in
               refs/tags/v*)
-                # No signing key is configured. A tag build must still ship an
-                # installable APK, because docs/index.html links to it, so sign
-                # with a throwaway key generated here.
-                alias="tosh3-ci"
-                store_pass="$(openssl rand -hex 24)"
-                key_pass="$store_pass"
-                keytool -genkeypair \
-                  -keystore "$keystore" -storetype PKCS12 \
-                  -alias "$alias" -keyalg RSA -keysize 4096 -validity 10000 \
-                  -storepass "$store_pass" -keypass "$key_pass" \
-                  -dname "CN=tosh3 ephemeral CI key, O=tosh3" \
-                  -noprompt > /dev/null 2>&1
-                echo "::warning::ANDROID_KEYSTORE_B64 is not set - the release APK is signed with a throwaway CI key. It installs on a device that has no tosh3, but a build signed differently needs tosh3 uninstalled first. Set the four repository secrets for stable, upgradeable releases (src-tauri/README.md)."
+                # The "Check release signing secrets" step already rejects a tag
+                # without the keystore; keep the guard so a throwaway-signed APK
+                # can never reach the release page.
+                echo "::error::ANDROID_KEYSTORE_B64 is not set, so the release APK cannot be signed with the stable upload keystore. Add the four Android signing secrets (src-tauri/README.md, 'Release signing') and re-run."
+                exit 1
                 ;;
               *)
                 echo "::warning::ANDROID_KEYSTORE_B64 is not set - the uploaded APK is unsigned and is not attached to releases."
