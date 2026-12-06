@@ -110,7 +110,7 @@ export function highlightLine(
   // menu words between a block's literals (e.g. `right` in `turn right 15 degrees`)
   for (const { gaps, cat } of pending)
     for (const [a, b] of gaps)
-      if (b - a <= 4) for (let t = a; t < b; t++) if (!cls[t] && WORD.has(w[t].type)) cls[t] = "tosh-" + cat
+      if (b - a <= 4) for (let t = a; t < b; t++) if (!cls[t] && WORD.has(w[t].type) && !INFIX.has(w[t].text) && w[t].text !== "?") cls[t] = "tosh-" + cat
   // variable / list names and custom-block parameters
   const vars = new Set([...scope.vars, ...scope.custom.flatMap(d => d.parts.flatMap(p => ("p" in p ? [p.p] : [])))])
   const lists = new Set(scope.lists)
@@ -124,7 +124,7 @@ export function highlightLine(
     if (cls[t]) continue
     const tk = w[t]
     const spaced = text[tk.offset - 1] === " " && text[tk.offset + 1] === " "
-    if ((INFIX.has(tk.text) && WORD.has(tk.type)) || ((tk.type === "langle" || tk.type === "rangle") && spaced))
+    if (((INFIX.has(tk.text) || tk.text === "?") && WORD.has(tk.type)) || ((tk.type === "langle" || tk.type === "rangle") && spaced))
       cls[t] = "tosh-operators"
   }
   w.forEach((t, i) => {
