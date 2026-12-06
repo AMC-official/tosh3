@@ -1,10 +1,10 @@
 # Tosh3
 
-[![Release](https://img.shields.io/badge/release-v0.6.2%20alpha-purple)](https://github.com/AMC-official/tosh3/releases)
+[![Release](https://img.shields.io/badge/release-v0.6.3%20alpha-purple)](https://github.com/AMC-official/tosh3/releases)
 [![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-> **v0.6.2 alpha** — the compiler now has a round-trip test suite (`npm test`, and in CI on every pull request): it compiles each fixture to Scratch blocks, decompiles it back to Tosh and compiles it again, so a block that the reverse path can no longer express fails the build instead of vanishing with a console warning. It already caught one (`when video motion > 10`). Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
+> **v0.6.3 alpha** — **New** in the toolbar starts over and replaces the autosave, so a reload opens the fresh project instead of the old one, and the asset library opened from the costume editor now follows the selected target: a sprite's costumes for a sprite, backdrops only for the stage. Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
 >
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.
@@ -153,15 +153,15 @@ The layout switches to a single-pane app under 1024px wide:
 
 | | |
 | --- | --- |
-| ![Code editor beside the variables panel and the live stage](docs/assets/tosh3-desktop-editor.png?v=0.6.2) | ![The variables panel with a value pinned onto the stage](docs/assets/tosh3-desktop-variables.png?v=0.6.2) |
-| ![The vector costume editor beside the costume list](docs/assets/tosh3-desktop-costume-editor.png?v=0.6.2) | ![The fullscreen stage with a monitor](docs/assets/tosh3-desktop-stage.png?v=0.6.2) |
+| ![Code editor beside the variables panel and the live stage](docs/assets/tosh3-desktop-editor.png?v=0.6.3) | ![The variables panel with a value pinned onto the stage](docs/assets/tosh3-desktop-variables.png?v=0.6.3) |
+| ![The vector costume editor beside the costume list](docs/assets/tosh3-desktop-costume-editor.png?v=0.6.3) | ![The fullscreen stage with a monitor](docs/assets/tosh3-desktop-stage.png?v=0.6.3) |
 
 ### Mobile (390 × 844)
 
 | | |
 | --- | --- |
-| ![Code view with the bottom navigation bar](docs/assets/tosh3-mobile-editor.png?v=0.6.2) | ![The paint editor at full height](docs/assets/tosh3-mobile-costume-editor.png?v=0.6.2) |
-| ![The stage sheet with sprite properties and the console](docs/assets/tosh3-mobile-stage.png?v=0.6.2) | ![The variables sheet](docs/assets/tosh3-mobile-variables.png?v=0.6.2) |
+| ![Code view with the bottom navigation bar](docs/assets/tosh3-mobile-editor.png?v=0.6.3) | ![The paint editor at full height](docs/assets/tosh3-mobile-costume-editor.png?v=0.6.3) |
+| ![The stage sheet with sprite properties and the console](docs/assets/tosh3-mobile-stage.png?v=0.6.3) | ![The variables sheet](docs/assets/tosh3-mobile-variables.png?v=0.6.3) |
 
 ## Project layout
 
