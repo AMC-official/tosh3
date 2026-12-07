@@ -65,7 +65,10 @@ export default moo.compile([
   // first character.
   { type: 'false',   match: '<>' },
   { type: 'zero',    match: '()' },
-  { type: 'empty',   match: '_' },
+  // Only a lone `_` is the empty value: an identifier may start with `_`
+  // (`_Level`, `_ScrX`), and moo takes the first rule that matches, so a bare
+  // '_' rule would split those names into `_` + the rest.
+  { type: 'empty',   match: /_(?![_A-Za-z0-9])/ },
 
   // Most specific numeric form first (see the constants above).
   { type: 'number',  match: EXPONENT },
