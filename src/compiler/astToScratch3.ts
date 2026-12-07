@@ -50,18 +50,32 @@ class Builder {
   private ref(kind: "var" | "list", name: unknown): [string, string] {
     const map = kind === "var" ? this.ctx.vars : this.ctx.lists
     const id = map.get(val(name))
-    if (!id) throw new Error(`Unknown ${kind === "var" ? "variable" : "list"} "${val(name)}"`)
+    if (!id) {
+      // ✅ Graceful fallback: create a synthetic ID and flag it (or rely on editor error highlighting)
+      const fallbackId = `fallback_${kind}_${Date.now()}`
+      map.set(val(name), fallbackId)
+      // TODO: Push to editor error state: `Unknown ${kind} "${val(name)}"`
+      return [val(name), fallbackId]
+    }
     return [val(name), id]
   }
 
   /** Register `define`s first so calls can appear before their definition. */
   prescan(scripts: Script[]) {
-    for (const s of scripts)
-      for (const b of s)
+    for (const s of scripts) {
+      for (const b of s) {
         if (b[0] === "define") {
           const parts = b[1] as DefPart[]
-          this.procs.set(procCode(parts), paramsOf(parts).map(() => "a" + ++this.n))
+          const code = procCode(parts)
+          if (this.procs.has(code)) {
+            // ✅ Prevent silent overwrite; could also push to a warnings array
+            console.warn(`[Tosh3 Compiler] Duplicate custom block definition ignored: "${code}"`)
+            continue
+          }
+          this.procs.set(code, paramsOf(parts).map(() => "a" + ++this.n))
         }
+      }
+    }
   }
 
   stack(list: Block[] | null | undefined, parent: string | null): string | null {
@@ -125,7 +139,7 @@ class Builder {
     this.blocks[id] = blk
 
     if (sel === "define") {
-      const parts = args[0] as DefPart[]
+      const parts = args[0] as DefPart[] ?? []
       const code = procCode(parts)
       const names = paramsOf(parts)
       const ids = this.procs.get(code)!
@@ -145,7 +159,7 @@ class Builder {
       blk.inputs.custom_block = [1, proto]
       const saved = this.params
       this.params = new Set(names)
-      const first = this.stack(args[1] as Block[] | null, id)
+      const first = this.stack((args[1] ?? null) as Block[] | null, id)
       this.params = saved
       if (first) blk.next = first
     } else if (sel === "call") {

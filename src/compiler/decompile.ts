@@ -6,6 +6,14 @@ import type { Arg, Block, Script } from "../lang/ast"
 import { procCode, type CustomDef, type DefPart } from "../lang/defs"
 import { DATA, HATS, OPS, type DataSpec, type HatSpec, type OpSpec } from "./blocks"
 
+
+  // Set of all reserved block keywords for O(1) collision detection in sanitizeIdent
+  const RESERVED_WORDS = new Set([
+    ...Object.keys(OPS),
+    ...Object.keys(HATS),
+    ...Object.keys(DATA),
+    "x", "y", "end", "else", "define", "if", "then", "repeat", "forever"
+  ])
 type Json = Record<string, any>
 
 export const sanitizeWord = (w: string): string => {
@@ -14,10 +22,10 @@ export const sanitizeWord = (w: string): string => {
 }
 export const sanitizeIdent = (n: string): string => {
   let s = n.replace(/[^A-Za-z0-9_]/g, "_")
-  // Rename x and y to varx and vary to avoid ambiguity with motion blocks
-  // (set x to / change x by) when a variable named x or y is in scope.
-  if (s === "x") return "varx"
-  if (s === "y") return "vary"
+  
+  // ✅ Dynamic collision check instead of hardcoded 'x'/'y'
+  if (RESERVED_WORDS.has(s)) s = s + "_"
+  
   return /^[A-Za-z_]/.test(s) ? s : "v_" + s
 }
 
