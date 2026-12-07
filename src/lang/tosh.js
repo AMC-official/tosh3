@@ -76,7 +76,7 @@ var negateNumber = factory(function (a, _, n) {
   return -n
 }, function (d) {
   if (isNumber(d) && d < 0) {
-    return [ , , -d]
+    return [null, null, -d]
   }
   return false
 })

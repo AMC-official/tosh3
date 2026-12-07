@@ -12,6 +12,8 @@ import { type AssetEntry } from "./project/assetLibrary"
 import CostumesTab from "./components/CostumesTab"
 import SoundsTab from "./components/SoundsTab"
 import { Icon, type IconName } from "./components/Icons"
+import BootLoader from "./components/BootLoader"
+import CompilerLoader from "./components/CompilerLoader"
 import { buildSb3 } from "./compiler/sb3"
 import { scanDefines } from "./lang/defs"
 import { EXAMPLES, defaultProject, makeSprite, type SpriteKind } from "./project/examples"
@@ -30,6 +32,10 @@ export default function App() {
   const [initialProject] = useState(defaultProject)
   const { state: project, set: setProject, reset: resetProject, undo, redo, canUndo, canRedo } = useHistory<Project>(initialProject)
   const [projectName, setProjectName] = useState("Untitled")
+  // Loading states
+  const [booting, setBooting] = useState(true)
+  const [compiling, setCompiling] = useState(false)
+  const [compilerStatus, setCompilerStatus] = useState<"parsing" | "building" | "vm-init" | "complete" | "error">("parsing")
   const [recent, setRecent] = useState<RecentEntry[]>([])
   const [selId, setSelId] = useState(() => project.targets[1].id)
   const [tab, setTab] = useState<Tab>("code")
@@ -51,6 +57,12 @@ export default function App() {
     document.documentElement.classList.toggle("dark", dark)
     try { localStorage.setItem("tosh3-theme", dark ? "dark" : "light") } catch { /* ignore */ }
   }, [dark])
+  // Dismiss boot loader after initial load (autosave restoration + hydration)
+  useEffect(() => {
+    const timer = setTimeout(() => setBooting(false), 300)
+    return () => clearTimeout(timer)
+  }, [])
+
   // Track the visual viewport so the layout shrinks above the on-screen keyboard on phones
   // (100dvh does not account for the keyboard in iOS Safari).
   useEffect(() => {
@@ -196,17 +208,29 @@ export default function App() {
 
   // ---- running
   const run = async () => {
+    setCompilerStatus("parsing")
+    setCompiling(true)
     player.current?.event("Run: compiling the project…")
     const t0 = performance.now()
     const r = await buildSb3(projectRef.current)
-    if (!r.ok) return player.current?.error(r.error)
+    if (!r.ok) {
+      setCompilerStatus("error")
+      return player.current?.error(r.error)
+    }
     player.current?.event(`Run: compiled in ${Math.round(performance.now() - t0)} ms (${r.buffer.byteLength} bytes), loading the stage`)
+    setCompilerStatus("vm-init")
     player.current?.run(r.buffer)
+    setCompiling(false)
+    setCompilerStatus("complete")
   }
   /** Show sprites on the stage without running (tolerates code that doesn't parse yet). */
   const showStage = async () => {
+    setCompilerStatus("parsing")
+    setCompiling(true)
     const r = await buildSb3(projectRef.current, { preview: true })
     if (r.ok) player.current?.load(r.buffer)
+    setCompiling(false)
+    setCompilerStatus("complete")
   }
   const download = async () => {
     const r = await buildSb3(projectRef.current)
@@ -511,7 +535,9 @@ export default function App() {
         paddingLeft: "var(--safe-left)",
       }}
     >
+    <BootLoader visible={booting} />
       <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onNew={newProject} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} onAssets={() => { setAssetLibraryFilter(undefined); setAssetLibraryOpen(true) }} />
+      <CompilerLoader visible={compiling} status={compilerStatus} />
       {backpackOpen && (
         <BackpackPanel
           target={target}
