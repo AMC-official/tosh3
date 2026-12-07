@@ -23,6 +23,7 @@
     "@codemirror/state": "^6.4.0",
     "@codemirror/view": "^6.34.0",
     "codemirror": "^6.0.1",
+    "events": "^3.3.0",
     "jszip": "^3.10.1",
     "moo": "^0.5.2",
     "nearley": "^2.20.1",
