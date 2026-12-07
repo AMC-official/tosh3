@@ -32,6 +32,13 @@ const shadowBlock = (opcode: string, parent: string, fields: Json): Json => ({
   opcode, next: null, parent, inputs: {}, fields, shadow: true, topLevel: false,
 })
 
+/** Menu values Scratch stores in a particular case (keys and sequences are upper-case, micro:bit buttons mostly too). */
+function normalizeMenu(op: string, s: string): string {
+  if (op === "makeymakey_menu_KEY" || op === "makeymakey_menu_SEQUENCE") return s.toUpperCase()
+  if (op === "microbit_menu_buttons") return s.toLowerCase() === "any" ? "any" : s.toUpperCase()
+  return s
+}
+
 class Builder {
   blocks: Record<string, Json> = {}
   procs = new Map<string, string[]>() // proccode -> argument ids
@@ -94,6 +101,10 @@ class Builder {
       }
     } else if (kind === "C") {
       blk.inputs[name] = isBlock(v) ? [3, this.block(v, id), [9, "#000000"]] : [1, [9, colorOf(v)]]
+    } else if (kind === "MATRIX") {
+      const sid = this.id()
+      this.blocks[sid] = shadowBlock("matrix", id, { MATRIX: [val(v), null] })
+      blk.inputs[name] = isBlock(v) ? [3, this.block(v, id), sid] : [1, sid]
     } else if (kind.startsWith("FU:")) {
       blk.fields[kind.slice(3)] = [val(v).toUpperCase().replace(/ /g, ""), null]
     } else if (kind.startsWith("F:KEY_OPTION")) {
@@ -194,7 +205,7 @@ class Builder {
 
   private menu(v: Arg, op: string, field: string, parent: string, fieldValue?: (s: string) => [string, string | null]): any[] {
     const mid = this.id()
-    const fv = (s: string): [string, string | null] => (fieldValue ? fieldValue(s) : [s, null])
+    const fv = (s: string): [string, string | null] => (fieldValue ? fieldValue(s) : [normalizeMenu(op, s), null])
     if (isBlock(v)) {
       this.blocks[mid] = shadowBlock(op, parent, { [field]: fv("") })
       return [3, this.block(v, parent), mid]
@@ -214,7 +225,7 @@ class Builder {
   }
 }
 
-const EXTENSION_PREFIXES = ["pen", "music", "videoSensing"]
+const EXTENSION_PREFIXES = ["pen", "music", "videoSensing", "translate", "text2speech", "makeymakey", "microbit"]
 
 /** Compile one target's scripts to its sb3 `blocks` object, plus the extensions it needs. */
 export function compileTarget(scripts: Script[], ctx: Ctx): { blocks: Record<string, Json>; extensions: Set<string> } {

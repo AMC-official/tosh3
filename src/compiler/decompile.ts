@@ -28,10 +28,12 @@ const hatsByCode = new Map<string, [string, HatSpec]>(Object.entries(HATS).map((
 
 interface ProcInfo { parts: DefPart[]; code: string; params: Map<string, string> /* original arg name -> Tosh name */ }
 
-export interface DecompileResult { scripts: Script[]; customs: CustomDef[]; notes: string[] }
+export interface DecompileResult { scripts: Script[]; customs: CustomDef[]; notes: string[]; preserved: string[] }
 
 class Decompiler {
   notes: string[] = []
+  /** incremented for every block a script loses, so the whole top-level script can be passed through */
+  private dropped = 0
   private procs = new Map<string, ProcInfo>() // original proccode -> info
   private params: Map<string, string> | null = null
   private visiting = new Set<string>()
@@ -72,6 +74,11 @@ class Decompiler {
     return [...this.procs.values()].map(i => ({ parts: i.parts, proccode: i.code }))
   }
 
+  private note(msg: string) {
+    this.notes.push(msg)
+    this.dropped++
+  }
+
   // ---- reading inputs
   private fieldVal(b: Json, name: string): string {
     return String(b.fields?.[name]?.[0] ?? "")
@@ -93,7 +100,7 @@ class Decompiler {
   private primitive(p: any[], kind: "n" | "s"): Arg {
     const [t, v, id] = p
     if (t === 12) return ["readVariable", this.varName(id, v)]
-    if (t === 13) { this.notes.push(`a whole list used as a value (“${v}”) isn't supported`); return kind === "n" ? 0 : "" }
+    if (t === 13) { this.note(`a whole list used as a value (“${v}”) isn't supported`); return kind === "n" ? 0 : "" }
     if (kind === "n" && typeof v === "string" && ["last", "all", "random"].includes(v.toLowerCase())) return v.toLowerCase() // list indexes
     if (t >= 4 && t <= 8) {
       const n = Number(v)
@@ -175,6 +182,7 @@ class Decompiler {
     if (kind === "BCF") return this.fieldVal(b, "BROADCAST_OPTION")
     if (kind === "N") return this.noteInput(b, name)
     if (kind === "C") return this.colorInput(b, name)
+    if (kind === "MATRIX") return this.menuInput(b, name, "MATRIX")
     if (kind.startsWith("FU:")) return this.fieldUpper(b, kind.slice(3))
     // key hats store the key upper-cased ("UP ARROW"); the source spells it lower case
     if (kind === "F:KEY_OPTION") return this.fieldVal(b, kind.slice(2)).toLowerCase()
@@ -204,7 +212,7 @@ class Decompiler {
 
     if (op === "procedures_call") {
       const info = this.procs.get(String(b.mutation?.proccode))
-      if (!info) { this.notes.push(`call to an undefined custom block “${b.mutation?.proccode}”`); return null }
+      if (!info) { this.note(`call to an undefined custom block “${b.mutation?.proccode}”`); return null }
       const ids: string[] = safeJson(b.mutation?.argumentids)
       return ["call", info.code, ...ids.map(aid => {
         const a = b.inputs?.[aid]?.[1]
@@ -233,7 +241,7 @@ class Decompiler {
     if (hat) return [hat[0], ...hat[1].args.map(([name, kind]) => this.argOf(b, name, kind))]
 
     const found = this.pick(b)
-    if (!found) { this.notes.push(`unsupported block: ${op}`); return null }
+    if (!found) { this.note(`unsupported block: ${op}`); return null }
     const [sel, spec] = found
     return [sel, ...spec.args.map(([name, kind]) => this.argOf(b, name, kind))]
   }
@@ -250,26 +258,30 @@ class Decompiler {
     return out
   }
 
-  scripts(): Script[] {
+  scripts(): { scripts: Script[]; preserved: string[] } {
     const tops = Object.entries(this.blocks)
       .filter(([, b]) => b.topLevel)
       .sort(([, a], [, b]) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0))
     const out: Script[] = []
+    const preserved: string[] = []
     for (const [id, b] of tops) {
+      const before = this.dropped
       if (b.opcode === "procedures_definition") {
         const proto = this.blocks[b.inputs?.custom_block?.[1]]
         const info = this.procs.get(String(proto?.mutation?.proccode))
-        if (!info) continue
+        if (!info) { preserved.push(id); continue }
         this.params = info.params
         const body = this.stack(b.next)
         this.params = null
+        if (this.dropped > before) { preserved.push(id); continue }
         out.push([["define", info.parts, body.length ? body : null]])
       } else {
         const s = this.stack(id)
+        if (this.dropped > before) { preserved.push(id); continue }
         if (s.length) out.push(s)
       }
     }
-    return out
+    return { scripts: out, preserved }
   }
 }
 
@@ -280,6 +292,6 @@ function safeJson(s: unknown): any[] {
 /** `varNames` / `listNames` map Scratch variable ids to the (valid, unique) Tosh names. */
 export function decompileTarget(blocks: Json, varNames: Map<string, string>, listNames: Map<string, string>): DecompileResult {
   const d = new Decompiler(blocks, varNames, listNames)
-  const scripts = d.scripts()
-  return { scripts, customs: d.customs(), notes: [...new Set(d.notes)] }
+  const { scripts, preserved } = d.scripts()
+  return { scripts, customs: d.customs(), notes: [...new Set(d.notes)], preserved }
 }

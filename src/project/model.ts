@@ -14,6 +14,14 @@ export interface Sound {
 }
 export type RotationStyle = "all around" | "left-right" | "don't rotate"
 
+/** Scratch blocks that Tosh can't express, kept verbatim so saving never loses them. */
+export interface RawScripts {
+  blocks: Record<string, any>
+  vars: Record<string, [string, any]>
+  lists: Record<string, [string, any]>
+  broadcasts: Record<string, string>
+}
+
 export interface Target {
   id: string
   name: string
@@ -31,6 +39,8 @@ export interface Target {
   visible: boolean
   /** index of the costume shown at the start (Scratch's currentCostume) */
   current?: number
+  /** scripts containing blocks Tosh can't express, passed through unchanged on save */
+  raw?: RawScripts
 }
 export interface Project {
   targets: Target[] // targets[0] is the Stage

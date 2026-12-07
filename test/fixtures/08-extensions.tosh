@@ -1,0 +1,36 @@
+// scope: |
+
+when makey key 'space' pressed
+say 'makey key'
+
+when makey sequence 'space up' pressed
+say 'makey sequence'
+
+when micro bit button 'A' pressed
+say 'micro button'
+
+when micro bit gesture 'moved'
+say 'micro gesture'
+
+when micro bit tilted 'any'
+say 'micro tilted'
+
+when micro bit pin '0' connected
+say 'micro pin'
+
+when flag clicked
+say (translate 'hello' to 'es')
+say (language)
+say (micro bit tilt angle 'front')
+if micro bit button 'A' pressed? then
+  say 'A'
+end
+if micro bit tilted 'front'? then
+  say 'front'
+end
+speak 'hello'
+set voice to 'alto'
+set speech language to 'en'
+display micro bit symbol '0101010101100010101000100'
+display micro bit text 'Hi'
+clear micro bit display

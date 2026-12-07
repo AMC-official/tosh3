@@ -6,7 +6,7 @@ import compiled from "../lang/tosh.js"
 import { buildRules } from "../lang/dynamic-grammar"
 import { encodeScripts } from "../lang/encode"
 import { decompileTarget, sanitizeIdent } from "../compiler/decompile"
-import { newId, uniqueName, type Costume, type Project, type Sound, type Target } from "./model"
+import { newId, uniqueName, type Costume, type Project, type RawScripts, type Sound, type Target } from "./model"
 
 /** Turn an image file (svg/png/jpg/gif/webp) into a costume. Bitmaps are scaled to fit the stage. */
 export async function costumeFromFile(f: File, taken: string[]): Promise<Costume> {
@@ -76,6 +76,60 @@ export async function importSprite3(file: File, takenSpriteNames: string[]): Pro
   return { target, notes }
 }
 
+/**
+ * Blocks reachable from the top-level scripts Tosh couldn't fully express. They are kept verbatim (with the
+ * variables, lists and broadcasts they mention) so saving the project does not throw them away.
+ */
+function collectRaw(
+  blocks: Record<string, any>,
+  tops: string[],
+  vars: Record<string, any>,
+  lists: Record<string, any>,
+  broadcasts: Record<string, string>,
+): RawScripts | undefined {
+  if (!tops.length) return undefined
+  const keep = new Set<string>()
+  const todo = [...tops]
+  while (todo.length) {
+    const id = todo.pop()!
+    if (keep.has(id) || !blocks[id]) continue
+    keep.add(id)
+    const b = blocks[id]
+    if (b.next) todo.push(b.next)
+    for (const inp of Object.values<any>(b.inputs ?? {})) {
+      if (!Array.isArray(inp)) continue
+      for (const x of inp) {
+        if (typeof x === "string") todo.push(x)
+        else if (Array.isArray(x) && typeof x[2] === "string") todo.push(x[2])
+      }
+    }
+  }
+  const usedVars: RawScripts["vars"] = {}
+  const usedLists: RawScripts["lists"] = {}
+  const usedBroadcasts: RawScripts["broadcasts"] = {}
+  const usePrim = (p: any) => {
+    if (!Array.isArray(p) || typeof p[2] !== "string") return
+    if (p[0] === 12 && vars[p[2]]) usedVars[p[2]] = vars[p[2]]
+    if (p[0] === 13 && lists[p[2]]) usedLists[p[2]] = lists[p[2]]
+    if (p[0] === 11 && broadcasts[p[2]]) usedBroadcasts[p[2]] = broadcasts[p[2]]
+  }
+  for (const id of keep) {
+    const b = blocks[id]
+    if (b.fields?.VARIABLE?.[1] && vars[b.fields.VARIABLE[1]]) usedVars[b.fields.VARIABLE[1]] = vars[b.fields.VARIABLE[1]]
+    if (b.fields?.LIST?.[1] && lists[b.fields.LIST[1]]) usedLists[b.fields.LIST[1]] = lists[b.fields.LIST[1]]
+    for (const inp of Object.values<any>(b.inputs ?? {})) {
+      if (!Array.isArray(inp)) continue
+      for (const x of inp) if (Array.isArray(x)) usePrim(x)
+    }
+  }
+  return {
+    blocks: Object.fromEntries([...keep].map(id => [id, blocks[id]])),
+    vars: usedVars,
+    lists: usedLists,
+    broadcasts: usedBroadcasts,
+  }
+}
+
 /** What kind of project file is this? Scratch 3 is a zip with project.json holding `targets`; anything else needs converting. */
 export async function sniffProject(buffer: ArrayBuffer): Promise<"sb3" | "legacy"> {
   try {
@@ -129,11 +183,18 @@ export async function importSb3(buffer: ArrayBuffer): Promise<{ project: Project
     const scope = { vars: [...varNames.values()], lists: [...listNames.values()] }
     const enc = encodeScripts(buildRules(compiled.ParserRules as any[], scope, d.customs), d.scripts)
     d.notes.forEach(n => notes.push(`${t.name}: ${n}`))
-    if (enc.dropped.length) notes.push(`${t.name}: left out ${enc.dropped.length} block(s) Tosh can't express (${[...new Set(enc.dropped)].slice(0, 5).join(", ")}).`)
+    const raw = collectRaw(
+      t.blocks ?? {},
+      d.preserved,
+      { ...(stage.variables ?? {}), ...(t.variables ?? {}) },
+      { ...(stage.lists ?? {}), ...(t.lists ?? {}) },
+      stage.broadcasts ?? {},
+    )
+    if (raw) notes.push(`${t.name}: kept ${d.preserved.length} script(s) with blocks Tosh can't express; they are saved back unchanged.`)
 
     targets.push({
       id: isStage ? "stage" : newId(), name: isStage ? "Stage" : t.name, isStage, code: enc.text,
-      vars: localVars, lists: localLists,
+      vars: localVars, lists: localLists, raw,
       costumes: await readCostumes(zip, t.costumes), sounds: await readSounds(zip, t.sounds, notes),
       x: t.x ?? 0, y: t.y ?? 0, size: t.size ?? 100, direction: t.direction ?? 90, visible: t.visible ?? true,
       current: t.currentCostume ?? 0,

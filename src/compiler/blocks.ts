@@ -82,6 +82,23 @@ export const OPS: Record<string, OpSpec> = {
   "setTempoTo:": o("music_setTempo", A(["TEMPO", "n"])),
   tempo: o("music_getTempo"),
 
+  // ---- translate extension
+  "translate:to:": o("translate_getTranslate", A(["WORDS", "s"], ["LANGUAGE", "M:translate_menu_languages:languages"])),
+  spokenLanguage: o("translate_getViewerLanguage"),
+
+  // ---- text to speech extension
+  "speak:": o("text2speech_speakAndWait", A(["WORDS", "s"])),
+  "setVoice:": o("text2speech_setVoice", A(["VOICE", "M:text2speech_menu_voices:voices"])),
+  setSpeechLanguage: o("text2speech_setLanguage", A(["LANGUAGE", "M:text2speech_menu_languages:languages"])),
+
+  // ---- micro:bit extension
+  "microbitTiltAngle:": o("microbit_getTiltAngle", A(["DIRECTION", "M:microbit_menu_tiltDirection:tiltDirection"])),
+  "microbitButtonPressed:": o("microbit_isButtonPressed", A(["BTN", "M:microbit_menu_buttons:buttons"])),
+  "microbitTilted:": o("microbit_isTilted", A(["DIRECTION", "M:microbit_menu_tiltDirectionAny:tiltDirectionAny"])),
+  "displaySymbol:": o("microbit_displaySymbol", A(["MATRIX", "MATRIX"])),
+  "displayText:": o("microbit_displayText", A(["TEXT", "s"])),
+  clearDisplay: o("microbit_displayClear"),
+
   // ---- pen extension
   clearPenTrails: o("pen_clear"),
   stampCostume: o("pen_stamp"),
@@ -169,6 +186,12 @@ export const HATS: Record<string, HatSpec> = {
   whenSceneStarts: { op: "event_whenbackdropswitchesto", args: [["BACKDROP", "F:BACKDROP"]] },
   whenSensorGreaterThan: { op: "event_whengreaterthan", args: [["WHENGREATERTHANMENU", "FU:WHENGREATERTHANMENU"], ["VALUE", "n"]] },
   whenIReceive: { op: "event_whenbroadcastreceived", args: [["BROADCAST_OPTION", "BCF"]] },
+  whenMakeyKeyPressed: { op: "makeymakey_whenMakeyKeyPressed", args: [["KEY", "M:makeymakey_menu_KEY:KEY"]] },
+  whenMakeyCodePressed: { op: "makeymakey_whenCodePressed", args: [["SEQUENCE", "M:makeymakey_menu_SEQUENCE:SEQUENCE"]] },
+  whenMicrobitButton: { op: "microbit_whenButtonPressed", args: [["BTN", "M:microbit_menu_buttons:buttons"]] },
+  whenMicrobitGesture: { op: "microbit_whenGesture", args: [["GESTURE", "M:microbit_menu_gestures:gestures"]] },
+  whenMicrobitTilted: { op: "microbit_whenTilted", args: [["DIRECTION", "M:microbit_menu_tiltDirectionAny:tiltDirectionAny"]] },
+  whenMicrobitPin: { op: "microbit_whenPinConnected", args: [["PIN", "M:microbit_menu_touchPins:touchPins"]] },
 }
 
 /** Data blocks: field = [FIELD, argIndex, "var"|"list"], inputs = [NAME, argIndex, kind] */

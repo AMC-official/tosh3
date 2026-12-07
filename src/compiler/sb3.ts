@@ -2,11 +2,12 @@ import JSZip from "jszip"
 import { parseTosh } from "../lang/parse"
 import { compileTarget } from "./astToScratch3"
 import { dataUrlBytes, hash32 } from "../project/assets"
-import type { Project, Target } from "../project/model"
+import type { Project, RawScripts, Target } from "../project/model"
 
 export type BuildResult = { ok: true; buffer: ArrayBuffer } | { ok: false; error: string }
 
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>`
+const RAW_EXTENSION_PREFIXES = new Set(["pen", "music", "videoSensing", "translate", "text2speech", "makeymakey", "microbit"])
 
 async function packCostumes(zip: JSZip, t: Target) {
   const out: any[] = []
@@ -35,6 +36,61 @@ async function packSounds(zip: JSZip, t: Target) {
     out.push({ assetId: id, name: s.name, dataFormat: "wav", format: "", rate: s.rate, sampleCount: s.samples, md5ext: `${id}.wav` })
   }
   return out
+}
+
+/**
+ * Add the scripts Tosh couldn't express back into the compiled blocks. Ids are prefixed so they can't
+ * collide with the compiler's, and variable/list/broadcast references are pointed at the ids this build
+ * uses (or defined here when the text doesn't mention them).
+ */
+export function mergeRaw(
+  blocks: Record<string, any>,
+  raw: RawScripts,
+  vars: Map<string, string>,
+  lists: Map<string, string>,
+  broadcast: (name: string) => string,
+  variables: Record<string, any>,
+  listDefs: Record<string, any>,
+) {
+  const varMap = new Map<string, string>()
+  for (const [id, def] of Object.entries(raw.vars)) {
+    const name = String(def[0])
+    const existing = vars.get(name)
+    if (existing) varMap.set(id, existing)
+    else { variables[id] = def; varMap.set(id, id); vars.set(name, id) }
+  }
+  const listMap = new Map<string, string>()
+  for (const [id, def] of Object.entries(raw.lists)) {
+    const name = String(def[0])
+    const existing = lists.get(name)
+    if (existing) listMap.set(id, existing)
+    else { listDefs[id] = def; listMap.set(id, id); lists.set(name, id) }
+  }
+  const bcMap = new Map<string, string>()
+  for (const [id, name] of Object.entries(raw.broadcasts)) bcMap.set(id, broadcast(name))
+
+  const ids = new Map(Object.keys(raw.blocks).map(id => [id, "r_" + id]))
+  const idOf = (id: unknown) => (typeof id === "string" && ids.has(id) ? ids.get(id)! : null)
+  const prim = (p: any) => {
+    if (!Array.isArray(p)) return p
+    const [t, v, id] = p
+    if (t === 12) return [t, v, varMap.get(id) ?? id]
+    if (t === 13) return [t, v, listMap.get(id) ?? id]
+    if (t === 11) return [t, v, bcMap.get(id) ?? id]
+    return p
+  }
+  for (const [id, src] of Object.entries(raw.blocks)) {
+    const b = structuredClone(src)
+    b.parent = b.parent ? idOf(b.parent) : null
+    b.next = b.next ? idOf(b.next) : null
+    for (const [name, inp] of Object.entries<any>(b.inputs ?? {})) {
+      b.inputs[name] = inp.map((x: any) => (typeof x === "string" ? idOf(x) ?? x : Array.isArray(x) ? prim(x) : x))
+    }
+    if (b.fields?.VARIABLE) b.fields.VARIABLE[1] = varMap.get(b.fields.VARIABLE[1]) ?? b.fields.VARIABLE[1]
+    if (b.fields?.LIST) b.fields.LIST[1] = listMap.get(b.fields.LIST[1]) ?? b.fields.LIST[1]
+    if (b.fields?.BROADCAST_OPTION) b.fields.BROADCAST_OPTION[1] = bcMap.get(b.fields.BROADCAST_OPTION[1]) ?? b.fields.BROADCAST_OPTION[1]
+    blocks[ids.get(id)!] = b
+  }
 }
 
 /** `preview`: never fail on bad code (scripts are skipped), so the stage can still show sprites while you type. */
@@ -81,6 +137,13 @@ export async function buildSb3(project: Project, opts: { preview?: boolean } = {
         compiled = { blocks: {}, extensions: new Set() }
       }
       compiled.extensions.forEach(e => extensions.add(e))
+      if (t.raw) {
+        mergeRaw(compiled.blocks, t.raw, vars, lists, broadcast, variables, listDefs)
+        for (const b of Object.values(t.raw.blocks)) {
+          const prefix = String(b.opcode).split("_")[0]
+          if (RAW_EXTENSION_PREFIXES.has(prefix)) extensions.add(prefix)
+        }
+      }
       const base = {
         name: t.name, variables, lists: listDefs, broadcasts: {} as Record<string, string>, blocks: compiled.blocks,
         comments: {}, currentCostume: Math.min(Math.max(0, t.current ?? 0), Math.max(0, t.costumes.length - 1)), costumes: await packCostumes(zip, t), sounds: await packSounds(zip, t), volume: 100, layerOrder: ti,

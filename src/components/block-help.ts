@@ -151,6 +151,25 @@ export const BLOCK_HELP: Record<string, string> = {
   "item # of 'hello' in @list": "Reporter: the position of an item in the list (0 if not found).",
   "contents of @list": "Reporter: the items of the list joined into one text.",
   "length of @list": "Reporter: the number of items in the list.",
+
+  // extensions
+  "translate 'hello' to 'hello'": "Reporter: translates text into a language code (for example 'es').",
+  "language": "Reporter: the project viewer's language code.",
+  "speak 'hello'": "Speaks the text out loud and waits for it to finish.",
+  "set voice to 'hello'": "Chooses the text-to-speech voice (for example 'alto').",
+  "set speech language to 'hello'": "Chooses the language text-to-speech speaks (for example 'en').",
+  "when makey key 'hello' pressed": "Hat: runs when a Makey Makey key is pressed.",
+  "when makey sequence 'hello' pressed": "Hat: runs when Makey Makey keys are pressed in order.",
+  "when micro bit button 'hello' pressed": "Hat: runs when a micro:bit button is pressed.",
+  "when micro bit gesture 'hello'": "Hat: runs when the micro:bit detects a gesture.",
+  "when micro bit tilted 'hello'": "Hat: runs when the micro:bit is tilted.",
+  "when micro bit pin 'hello' connected": "Hat: runs when a micro:bit pin is connected.",
+  "micro bit button 'hello' pressed?": "True while a micro:bit button is pressed.",
+  "micro bit tilted 'hello'?": "True while the micro:bit is tilted in a direction.",
+  "micro bit tilt angle 'hello'": "Reporter: how far the micro:bit is tilted in a direction.",
+  "display micro bit symbol 'hello'": "Lights LEDs from a 0/1 pattern.",
+  "display micro bit text 'hello'": "Scrolls text across the micro:bit display.",
+  "clear micro bit display": "Turns every micro:bit LED off.",
 }
 
 /** Infix/operator expressions that the grammar builds but that have no literal-first rule. */

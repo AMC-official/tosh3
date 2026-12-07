@@ -429,6 +429,12 @@ hat   -> "when" __ _greenFlag __ "clicked" {% block("whenGreenFlag") %}
        | "when" __ "I" __ "receive" __ m_broadcast {% block("whenIReceive", 6) %}
        | "when" __ "I" __ "start" __ "as" __ "a" __ "clone" {% block("whenCloned") %}
        | "when" __ "this" __ "sprite" __ "touches" __ m_spriteOrMouse {% block("whenTouching", 8) %}
+       | "when" __ "makey" __ "key" __ sb __ "pressed" {% block("whenMakeyKeyPressed", 6) %}
+       | "when" __ "makey" __ "sequence" __ sb __ "pressed" {% block("whenMakeyCodePressed", 6) %}
+       | "when" __ "micro" __ "bit" __ "button" __ sb __ "pressed" {% block("whenMicrobitButton", 8) %}
+       | "when" __ "micro" __ "bit" __ "gesture" __ sb {% block("whenMicrobitGesture", 8) %}
+       | "when" __ "micro" __ "bit" __ "tilted" __ sb {% block("whenMicrobitTilted", 8) %}
+       | "when" __ "micro" __ "bit" __ "pin" __ sb __ "connected" {% block("whenMicrobitPin", 8) %}
 
 
 end  -> _ "end"        {% ignore %}
@@ -516,6 +522,12 @@ block -> "move" __ n __ "steps" {% block("forward:", 2) %}
        | "change" __ m_soundEffect __ "effect" __ "by" __ n {% block("changeSoundEffect:by:", 2, 8) %}
        | "set" __ m_soundEffect __ "effect" __ "to" __ n {% block("setSoundEffect:to:", 2, 8) %}
        | "clear" __ "sound" __ "effects" {% block("clearSoundEffects") %}
+       | "speak" __ sb {% block("speak:", 2) %}
+       | "set" __ "voice" __ "to" __ sb {% block("setVoice:", 6) %}
+       | "set" __ "speech" __ "language" __ "to" __ sb {% block("setSpeechLanguage", 8) %}
+       | "display" __ "micro" __ "bit" __ "symbol" __ sb {% block("displaySymbol:", 8) %}
+       | "display" __ "micro" __ "bit" __ "text" __ sb {% block("displayText:", 8) %}
+       | "clear" __ "micro" __ "bit" __ "display" {% block("clearDisplay") %}
        | "reset" __ "timer" {% block("timerReset") %}
        | "set" __ m_var __ "to" __ sb {% block("setVar:to:", 2, 6) %}
        | "change" __ m_var __ "by" __ n {% block("changeVar:by:", 2, 6) %}
@@ -542,8 +554,13 @@ simple_reporter -> "x" __ "position" {% block("xpos") %}
 
 simple_predicate -> "touching" __ m_touching _ "?" {% block("touching:", 2) %}
                   | "online" _ "?" {% block("online") %}
+                  | "micro" __ "bit" __ "button" __ sb __ "pressed" _ "?" {% block("microbitButtonPressed:", 6) %}
+                  | "micro" __ "bit" __ "tilted" __ sb _ "?" {% block("microbitTilted:", 6) %}
 
 simple_reporter -> "answer" {% block("answer") %}
+                 | "translate" __ sb __ "to" __ sb {% block("translate:to:", 2, 6) %}
+                 | "language" {% block("spokenLanguage") %}
+                 | "micro" __ "bit" __ "tilt" __ "angle" __ sb {% block("microbitTiltAngle:", 8) %}
 
 simple_predicate -> "key" __ m_key __ "pressed" _ "?" {% block("keyPressed:", 2) %}
                   | "mouse" __ "down" _ "?" {% block("mousePressed") %}
