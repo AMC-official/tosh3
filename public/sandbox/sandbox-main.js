@@ -46,13 +46,61 @@
   }
   TinyAudioEngine.prototype.getLoudness = function () { return -1 }
   TinyAudioEngine.prototype.createBank = function () { return new TinyBank(this) }
+  // scratch-vm's extensions (text to speech) call createEffectChain() and expect a chain with set().
+  TinyAudioEngine.prototype.createEffectChain = function () {
+    var gain = this.audioContext.createGain()
+    gain.connect(this.inputNode)
+    return {
+      gain: gain,
+      set: function (name, value) { if (name === "volume") gain.gain.value = value },
+      connect: function (node) { gain.connect(node) },
+      dispose: function () { try { gain.disconnect() } catch (e) {} },
+    }
+  }
+
+  // A decoded sound, with the player API scratch-vm's text to speech extension uses
+  // (setPlaybackRate, connect(chain), play(), stop() and the 'stop' event).
+  function TinyPlayer(engine, id, buffer) {
+    this.engine = engine; this.id = id; this.buffer = buffer
+    this.rate = 1; this.chain = null; this.src = null; this.listeners = {}
+  }
+  TinyPlayer.prototype.setPlaybackRate = function (rate) { this.rate = rate || 1 }
+  TinyPlayer.prototype.connect = function (chain) { this.chain = chain }
+  TinyPlayer.prototype.on = function (name, fn) { (this.listeners[name] || (this.listeners[name] = [])).push(fn) }
+  TinyPlayer.prototype._emit = function (name) {
+    var list = this.listeners[name] || []
+    this.listeners[name] = [] // 'stop' fires once, like the real player
+    for (var i = 0; i < list.length; i++) { try { list[i]() } catch (e) {} }
+  }
+  TinyPlayer.prototype.play = function () {
+    var self = this, ctx = this.engine.audioContext
+    try { if (ctx.state === "suspended") ctx.resume() } catch (e) {}
+    this.stop(false) // restart if it is already playing
+    var src = ctx.createBufferSource()
+    src.buffer = this.buffer
+    src.playbackRate.value = this.rate
+    if (this.chain) src.connect(this.chain.gain)
+    else src.connect(this.engine.inputNode)
+    src.onended = function () { if (self.src === src) { self.src = null; self._emit("stop") } }
+    this.src = src
+    src.start(0)
+  }
+  TinyPlayer.prototype.stop = function (notify) {
+    var src = this.src
+    this.src = null
+    if (src) { try { src.onended = null; src.stop() } catch (e) {} }
+    if (notify !== false) this._emit("stop")
+  }
+  TinyPlayer.prototype.dispose = function () { this.stop(false) }
+
   TinyAudioEngine.prototype.decodeSoundPlayer = function (sound) {
     var ctx = this.audioContext
+    var engine = this
     var id = "snd" + this._n++
     var d = sound.data
     var ab = d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength)
     return new Promise(function (resolve) {
-      function ok(buffer) { resolve({ id: id, buffer: buffer }) }
+      function ok(buffer) { resolve(new TinyPlayer(engine, id, buffer)) }
       function silent() { ok(ctx.createBuffer(1, 1, 22050)) } // undecodable (e.g. ADPCM): keep loading, play nothing
       var p = ctx.decodeAudioData(ab, ok, silent)
       if (p && p.then) p.then(ok, silent)
