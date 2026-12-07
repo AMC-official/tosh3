@@ -350,7 +350,7 @@ jobs:
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$sums" --clobber
           cp dist-apk/tosh3-android.apk "$sums/tosh3-android.apk"
           ( cd "$sums" && sha256sum tosh3-android.apk >> SHA256SUMS && cat SHA256SUMS )
-          gh release upload "$sums/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$tag" "$sums/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
           rm -rf "$sums"
 
           # release.yml publishes a checksum table with a pending APK row; fill it
