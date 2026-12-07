@@ -8,6 +8,33 @@
     if (window.parent === window) document.getElementById("out").textContent += level + ": " + text + "\n"
   }
 
+  // ---- Scratch's own translate service answers with `Access-Control-Allow-Origin: https://scratch.mit.edu`,
+  // so the browser drops the response on any other site and the translate block reports an empty string.
+  // Re-route just that request to Google's CORS-open translate endpoint and hand the extension back the
+  // `{"result": "..."}` body it expects, so the block keeps working outside Scratch.
+  var SCRATCH_TRANSLATE = /^https:\/\/translate-service\.scratch\.mit\.edu\/translate\?/i
+  var GOOGLE_LANG = { "pt-br": "pt", "zh-cn": "zh-CN", "zh-tw": "zh-TW", "nb": "no", "fil": "tl" }
+  var nativeFetch = window.fetch
+  if (nativeFetch) {
+    window.fetch = function (input, init) {
+      var url = typeof input === "string" ? input : (input && input.url) || ""
+      if (!SCRATCH_TRANSLATE.test(url)) return nativeFetch.apply(this, arguments)
+      var params = new URL(url).searchParams
+      var lang = (params.get("language") || "en").toLowerCase()
+      var google = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&tl=" +
+        encodeURIComponent(GOOGLE_LANG[lang] || lang) + "&q=" + encodeURIComponent(params.get("text") || "")
+      return nativeFetch.call(this, google).then(function (r) {
+        if (!r.ok) throw new Error("translate HTTP " + r.status)
+        return r.json()
+      }).then(function (data) {
+        var out = ""
+        var chunks = (data && data[0]) || []
+        for (var i = 0; i < chunks.length; i++) out += (chunks[i] && chunks[i][0]) || ""
+        return new Response(JSON.stringify({ result: out }), { status: 200, headers: { "Content-Type": "application/json" } })
+      })
+    }
+  }
+
   // ---- A small audio engine implementing what scratch-vm needs (decodeSoundPlayer, banks, play/stop/volume).
   // Used when the scratch-audio bundle isn't available, so sound never depends on a package build.
   function TinyAudioEngine() {
