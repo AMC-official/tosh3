@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { EditorView, basicSetup } from "codemirror"
+import { search } from "@codemirror/search"
 import { Compartment } from "@codemirror/state"
 import { toshIndentation } from "../editor/indent"
 import { semanticHighlight } from "../editor/semantic-highlight"
@@ -47,6 +48,7 @@ export default function Editor({ doc, docKey, defs, dark, onChange }: Props) {
       doc: latest.current.doc,
       extensions: [
         basicSetup,
+        search(),
         themeSlot.of(latest.current.dark ? darkTheme : light),
         toshIndentation(),
         semanticHighlight(),
@@ -105,12 +107,27 @@ export default function Editor({ doc, docKey, defs, dark, onChange }: Props) {
     return () => clearTimeout(t)
   }, [doc, defs])
 
+  const jumpToError = () => {
+    const v = view.current
+    if (!v || !error) return
+    // parse to get the error line
+    const r = parseTosh(latest.current.doc, { vars: latest.current.defs.vars, lists: latest.current.defs.lists })
+    if (r && !r.ok) {
+      const line = Math.min(Math.max(1, r.line), v.state.doc.lines)
+      const pos = v.state.doc.line(line).from
+      v.dispatch({ selection: { anchor: pos }, scrollIntoView: true })
+      v.focus()
+    }
+  }
+
   return (
     <div className="flex h-full flex-col">
       <div ref={host} className="min-h-0 flex-1 overflow-auto" />
       <div
         role="status" aria-live="polite"
-        className={`border-t px-3 py-1 text-xs ${error ? "border-red-300 bg-red-50 font-medium text-red-700" : "border-neutral-200 bg-neutral-50 text-neutral-500"}`}
+        className={`border-t px-3 py-1 text-xs ${error ? "cursor-pointer border-red-300 bg-red-50 font-medium text-red-700 hover:bg-red-100" : "border-neutral-200 bg-neutral-50 text-neutral-500"}`}
+        onClick={error ? jumpToError : undefined}
+        title={error ? "Click to jump to the error" : undefined}
       >
         {error ?? "No syntax errors"}
       </div>

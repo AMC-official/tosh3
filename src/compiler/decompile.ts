@@ -13,7 +13,11 @@ export const sanitizeWord = (w: string): string => {
   return /^[A-Za-z_]/.test(s) ? s : "_" + s
 }
 export const sanitizeIdent = (n: string): string => {
-  const s = n.replace(/[^A-Za-z0-9_]/g, "_")
+  let s = n.replace(/[^A-Za-z0-9_]/g, "_")
+  // Rename x and y to varx and vary to avoid ambiguity with motion blocks
+  // (set x to / change x by) when a variable named x or y is in scope.
+  if (s === "x") return "varx"
+  if (s === "y") return "vary"
   return /^[A-Za-z_]/.test(s) ? s : "v_" + s
 }
 

@@ -3,7 +3,7 @@
 [![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-> **v0.8.1b-r1 alpha** — **Fix** imported projects whose variables, lists and custom blocks start with an underscore now decompile back into valid Tosh3, so large projects such as Paper Minecraft open instead of failing to parse. Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
+> **v0.8.2b-r1 alpha** — **Fix** imported projects whose variables, lists and custom blocks start with an underscore now decompile back into valid Tosh3, so large projects such as Paper Minecraft open instead of failing to parse. Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
 >
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.
