@@ -41,15 +41,15 @@ export default function BootLoader({ visible }: BootLoaderProps) {
       {/* Logo */}
       <div className="relative mb-8 animate-pulse">
         <div className="text-5xl font-extrabold tracking-tight">
-          <span className="text-[#4C97FF]">Tosh</span>
-          <span className="text-[#FF8C1A]">3</span>
+          <span className="text-violet-600 dark:text-violet-400">Tosh</span>
+          <span className="text-violet-700 dark:text-violet-300">3</span>
         </div>
         {/* Subtle glow */}
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 blur-2xl opacity-40 animate-pulse"
           style={{
-            background: "radial-gradient(circle, #4C97FF 0%, #FF8C1A 100%)",
+            background: "radial-gradient(circle, #7c3aed 0%, #a78bfa 100%)",
           }}
         />
       </div>
@@ -58,14 +58,14 @@ export default function BootLoader({ visible }: BootLoaderProps) {
       <div className="flex items-center gap-1 text-sm font-medium text-slate-700 dark:text-slate-200">
         <span>{displayedText}</span>
         <span
-          className="inline-block h-4 w-[2px] bg-[#4C97FF] animate-pulse"
+          className="inline-block h-4 w-[2px] bg-violet-600 dark:bg-violet-400 animate-pulse"
           aria-hidden="true"
         />
       </div>
 
       {/* Subtle progress bar */}
       <div className="mt-6 h-1 w-48 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
-        <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-[#4C97FF] to-[#FF8C1A] animate-pulse" />
+        <div className="h-full w-1/3 rounded-full bg-gradient-to-r from-violet-600 to-violet-400 animate-pulse" />
       </div>
     </div>
   )

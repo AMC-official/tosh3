@@ -26,17 +26,26 @@ const CYCLING_STATUSES: CompilerStatus[] = ["parsing", "building", "vm-init"]
  * or when the compiler is actively parsing/compiling.
  *
  * Uses a non-intrusive overlay with cycling status text and a
- * smooth progress bar using Scratch Blue/Orange gradient.
+ * smooth progress bar using purple gradient.
+ * Stops animation when status is "complete" or "error".
  */
 export default function CompilerLoader({ visible, status = "parsing" }: CompilerLoaderProps) {
   const [currentStatus, setCurrentStatus] = useState(status)
   const [progress, setProgress] = useState(0)
+  const [isAnimating, setIsAnimating] = useState(true)
 
-  // Cycle through statuses while visible
+  // Stop animation when status is complete or error
   useEffect(() => {
-    if (!visible) {
-      setProgress(0)
-      setCurrentStatus(status)
+    if (status === "complete" || status === "error") {
+      setIsAnimating(false)
+    } else {
+      setIsAnimating(true)
+    }
+  }, [status])
+
+  // Cycle through statuses while visible and animating
+  useEffect(() => {
+    if (!visible || !isAnimating) {
       return
     }
 
@@ -56,7 +65,14 @@ export default function CompilerLoader({ visible, status = "parsing" }: Compiler
       clearInterval(statusInterval)
       clearInterval(progressInterval)
     }
-  }, [visible, status])
+  }, [visible, isAnimating])
+
+  // Update currentStatus when status prop changes
+  useEffect(() => {
+    if (status && status !== "idle") {
+      setCurrentStatus(status)
+    }
+  }, [status])
 
   if (!visible) return null
 
@@ -72,8 +88,12 @@ export default function CompilerLoader({ visible, status = "parsing" }: Compiler
       <div className="flex items-center gap-3 px-4">
         {/* Status text */}
         <span
-          className={`text-sm font-medium text-slate-700 dark:text-slate-200 transition-colors duration-300 ${
-            currentStatus === "error" ? "text-red-600" : ""
+          className={`text-sm font-medium transition-colors duration-300 ${
+            currentStatus === "error"
+              ? "text-red-600 dark:text-red-400"
+              : currentStatus === "complete"
+              ? "text-green-600 dark:text-green-400"
+              : "text-slate-700 dark:text-slate-200"
           }`}
         >
           {label}
@@ -82,8 +102,10 @@ export default function CompilerLoader({ visible, status = "parsing" }: Compiler
         {/* Progress bar */}
         <div className="h-2 w-40 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-[#4C97FF] to-[#FF8C1A] transition-all duration-200 ease-out"
-            style={{ width: `${progress}%` }}
+            className={`h-full rounded-full bg-gradient-to-r from-violet-600 to-violet-400 transition-all duration-200 ease-out ${
+              isAnimating ? "animate-pulse" : ""
+            }`}
+            style={{ width: isAnimating ? `${progress}%` : currentStatus === "complete" ? "100%" : "0%" }}
           />
         </div>
       </div>
