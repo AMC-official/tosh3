@@ -30,11 +30,27 @@ interface ProcInfo { parts: DefPart[]; code: string; params: Map<string, string>
 
 export interface DecompileResult { scripts: Script[]; customs: CustomDef[]; notes: string[]; preserved: string[] }
 
+/** Run once, then again with kept custom blocks blocked, so their callers are kept too. */
+function settle(blocks: Json, varNames: Map<string, string>, listNames: Map<string, string>): { d: Decompiler; run: ReturnType<Decompiler["scripts"]> } {
+  let blocked = new Set<string>()
+  let d = new Decompiler(blocks, varNames, listNames)
+  let run = d.scripts()
+  for (let i = 0; i < 4 && run.blocked.size > blocked.size; i++) {
+    blocked = new Set([...blocked, ...run.blocked])
+    d = new Decompiler(blocks, varNames, listNames)
+    d.blockedProcs = blocked
+    run = d.scripts()
+  }
+  return { d, run }
+}
+
 class Decompiler {
   notes: string[] = []
   /** incremented for every block a script loses, so the whole top-level script can be passed through */
   private dropped = 0
   private procs = new Map<string, ProcInfo>() // original proccode -> info
+  /** custom blocks kept verbatim; calls to them are passed through with the scripts that call them */
+  blockedProcs = new Set<string>()
   private params: Map<string, string> | null = null
   private visiting = new Set<string>()
 
@@ -211,8 +227,10 @@ class Decompiler {
     const op: string = b.opcode
 
     if (op === "procedures_call") {
-      const info = this.procs.get(String(b.mutation?.proccode))
-      if (!info) { this.note(`call to an undefined custom block “${b.mutation?.proccode}”`); return null }
+      const proccode = String(b.mutation?.proccode)
+      if (this.blockedProcs.has(proccode)) { this.note(`call to the kept custom block “${proccode}”`); return null }
+      const info = this.procs.get(proccode)
+      if (!info) { this.note(`call to an undefined custom block “${proccode}”`); return null }
       const ids: string[] = safeJson(b.mutation?.argumentids)
       return ["call", info.code, ...ids.map(aid => {
         const a = b.inputs?.[aid]?.[1]
@@ -258,22 +276,24 @@ class Decompiler {
     return out
   }
 
-  scripts(): { scripts: Script[]; preserved: string[] } {
+  scripts(): { scripts: Script[]; preserved: string[]; blocked: Set<string> } {
     const tops = Object.entries(this.blocks)
       .filter(([, b]) => b.topLevel)
       .sort(([, a], [, b]) => (a.y ?? 0) - (b.y ?? 0) || (a.x ?? 0) - (b.x ?? 0))
     const out: Script[] = []
     const preserved: string[] = []
+    const blocked = new Set<string>()
     for (const [id, b] of tops) {
       const before = this.dropped
       if (b.opcode === "procedures_definition") {
         const proto = this.blocks[b.inputs?.custom_block?.[1]]
-        const info = this.procs.get(String(proto?.mutation?.proccode))
-        if (!info) { preserved.push(id); continue }
+        const proccode = String(proto?.mutation?.proccode)
+        const info = this.procs.get(proccode)
+        if (!info) { preserved.push(id); blocked.add(proccode); continue }
         this.params = info.params
         const body = this.stack(b.next)
         this.params = null
-        if (this.dropped > before) { preserved.push(id); continue }
+        if (this.dropped > before) { preserved.push(id); blocked.add(proccode); continue }
         out.push([["define", info.parts, body.length ? body : null]])
       } else {
         const s = this.stack(id)
@@ -281,7 +301,7 @@ class Decompiler {
         if (s.length) out.push(s)
       }
     }
-    return { scripts: out, preserved }
+    return { scripts: out, preserved, blocked }
   }
 }
 
@@ -291,7 +311,6 @@ function safeJson(s: unknown): any[] {
 
 /** `varNames` / `listNames` map Scratch variable ids to the (valid, unique) Tosh names. */
 export function decompileTarget(blocks: Json, varNames: Map<string, string>, listNames: Map<string, string>): DecompileResult {
-  const d = new Decompiler(blocks, varNames, listNames)
-  const { scripts, preserved } = d.scripts()
-  return { scripts, customs: d.customs(), notes: [...new Set(d.notes)], preserved }
+  const { d, run } = settle(blocks, varNames, listNames)
+  return { scripts: run.scripts, customs: d.customs(), notes: [...new Set(d.notes)], preserved: run.preserved }
 }

@@ -20,6 +20,19 @@ test("a script Tosh can't express is kept verbatim instead of partially converte
   assert.equal(result.scripts[0][0][0], "whenGreenFlag")
 })
 
+test("a kept custom block also keeps the scripts that call it", () => {
+  const blocks: Record<string, any> = {
+    def: blk("procedures_definition", { topLevel: true, inputs: { custom_block: [1, "proto"] }, next: "u" }),
+    proto: { ...blk("procedures_prototype", { shadow: true, parent: "def" }), mutation: { proccode: "wiggle", argumentids: "[]", argumentnames: "[]" } },
+    u: blk("made_up_block", { parent: "def" }),
+    call: { ...blk("procedures_call", { topLevel: true }), mutation: { proccode: "wiggle", argumentids: "[]" } },
+  }
+  const result = decompileTarget(blocks, new Map(), new Map())
+  assert.deepEqual(result.preserved.sort(), ["call", "def"])
+  assert.deepEqual(result.scripts, [])
+  assert.ok(result.notes.some(n => n.includes("kept custom block")))
+})
+
 test("mergeRaw rewrites ids and reuses variables, lists and broadcasts the text already defines", () => {
   const out: Record<string, any> = {}
   const vars = new Map([["score", "gv0"]])
