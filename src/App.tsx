@@ -215,7 +215,10 @@ export default function App() {
     const r = await buildSb3(projectRef.current)
     if (!r.ok) {
       setCompilerStatus("error")
-      return player.current?.error(r.error)
+      player.current?.error(r.error)
+      // Auto-dismiss error after 2 seconds
+      const errorTimer = setTimeout(() => setCompilerStatus("complete"), 2000)
+      return
     }
     player.current?.event(`Run: compiled in ${Math.round(performance.now() - t0)} ms (${r.buffer.byteLength} bytes), loading the stage`)
     setCompilerStatus("vm-init")
