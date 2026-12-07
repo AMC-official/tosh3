@@ -452,7 +452,41 @@ when any key pressed
   say 'any'`}</Code>
               </Sec>
 
-              <Sec n="12" title="Common errors and how to fix them">
+              <Sec n="12" title="Extensions: Translate, Text to Speech, Makey Makey and micro:bit">
+                <p>
+                  These blocks use Scratch extensions. Tosh adds the extension to the saved project automatically, so
+                  they open and run in Scratch too. Menu values are quoted text, like other name slots.
+                </p>
+                <Bullets items={[
+                  <><b>Translate</b> — <K>translate 'hello' to 'es'</K> returns the translated text; the language is a
+                    code such as <K>'es'</K>, <K>'fr'</K> or <K>'ja'</K>. <K>language</K> reports the viewer's code.</>,
+                  <><b>Text to speech</b> — <K>speak 'hello'</K> talks and waits; <K>set voice to 'alto'</K> and
+                    <K>set speech language to 'en'</K> choose the voice and language.</>,
+                  <><b>Makey Makey</b> — <K>when makey key 'space' pressed</K> is a hat; <K>when makey sequence 'space up'
+                    pressed</K> fires after those keys in order.</>,
+                  <><b>micro:bit hats</b> — <K>when micro bit button 'A' pressed</K>, <K>when micro bit gesture 'moved'</K>,
+                    <K>when micro bit tilted 'any'</K>, <K>when micro bit pin '0' connected</K>.</>,
+                  <><b>micro:bit conditions</b> — <K>micro bit button 'A' pressed?</K>, <K>micro bit tilted 'front'?</K>,
+                    and the reporter <K>micro bit tilt angle 'front'</K>.</>,
+                  <><b>micro:bit display</b> — <K>display micro bit symbol '01010...'</K> (25 zeros and ones),
+                    <K>display micro bit text 'Hi'</K>, <K>clear micro bit display</K>.</>,
+                ]} />
+                <Code>{`when flag clicked
+  say (translate 'hello' to 'es')
+  speak 'hello'
+
+when makey key 'space' pressed
+  say 'jump'
+
+when micro bit button 'A' pressed
+  if micro bit tilted 'front'? then
+    display micro bit text 'Front'
+  else
+    clear micro bit display
+  end`}</Code>
+              </Sec>
+
+              <Sec n="13" title="Common errors and how to fix them">
                 <Bullets items={[
                   <><b>“unexpected &quot;word&quot;”</b> — that word is not part of the block you are writing.
                     Check the word order, that a keyword is lowercase, that a variable was declared, and that the
@@ -477,7 +511,7 @@ when any key pressed
                 ]} />
               </Sec>
 
-              <Sec n="13" title="Everything together">
+              <Sec n="14" title="Everything together">
                 <p>A complete sprite: a start script, a movement loop, a score with a list, a broadcast and a custom
                   block with parameters.</p>
                 <Code>{`when flag clicked
