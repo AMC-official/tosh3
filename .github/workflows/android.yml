@@ -74,7 +74,7 @@ env:
 
 jobs:
   apk:
-    name: Build experimental APK (arm64)
+    name: Build experimental APK (multi-ABI: arm64, armv7, x86, x86_64)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -148,7 +148,7 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-linux-android
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
 
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
@@ -195,7 +195,7 @@ jobs:
         run: |
           set -euo pipefail
           export NDK_HOME="${ANDROID_HOME}/ndk/${NDK_VERSION}"
-          npx tauri android build --apk --target aarch64
+          npx tauri android build --apk --target aarch64,armv7,i686,x86_64
 
       # Gradle output is *-release-unsigned.apk because tauri android init writes a
       # stock app/build.gradle.kts with no signingConfigs. Rather than patch the
@@ -318,7 +318,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: tosh3-android-arm64
+          name: tosh3-android-multiabi
           path: dist-apk/*.apk
           if-no-files-found: error
           retention-days: 30
@@ -376,9 +376,9 @@ jobs:
           path, sha, size = sys.argv[1], sys.argv[2], sys.argv[3]
           row = "| `tosh3-android.apk` | %s | `%s` |" % (size, sha)
           text = open(path, encoding="utf-8").read()
-          new, found = re.subn(r"^\| `tosh3-android\.apk` \|.*$", lambda _: row, text, count=1, flags=re.M)
+          new, found = re.subn(r"^\\| `tosh3-android\\.apk` \\|.*$", lambda _: row, text, count=1, flags=re.M)
           if not found:
-              new = text.rstrip("\n") + "\n" + row + "\n"
+              new = text.rstrip("\\n") + "\\n" + row + "\\n"
           open(path, "w", encoding="utf-8").write(new)
           PY
           gh release edit "$tag" --notes-file "$body" --repo "$GITHUB_REPOSITORY"
@@ -406,7 +406,7 @@ jobs:
           with open(path, encoding="utf-8") as handle:
               text = handle.read()
           row = "| `tosh3-android.apk` | — | _no APK in this release: the Android build failed_ |"
-          text, found = re.subn(r"^\| `tosh3-android\.apk` \|.*$", lambda _: row, text, count=1, flags=re.M)
+          text, found = re.subn(r"^\\| `tosh3-android\\.apk` \\|.*$", lambda _: row, text, count=1, flags=re.M)
           if found:
               with open(path, "w", encoding="utf-8") as handle:
                   handle.write(text)
