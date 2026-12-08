@@ -200,7 +200,7 @@ jobs:
         run: |
           set -euo pipefail
           export NDK_HOME="${ANDROID_HOME}/ndk/${NDK_VERSION}"
-          npx tauri android build --apk --target aarch64,armv7,i686,x86_64
+          npx tauri android build --apk --target aarch64 --target armv7 --target i686 --target x86_64
 
       # Gradle output is *-release-unsigned.apk because tauri android init writes a
       # stock app/build.gradle.kts with no signingConfigs. Rather than patch the
@@ -381,9 +381,9 @@ jobs:
           path, sha, size = sys.argv[1], sys.argv[2], sys.argv[3]
           row = "| `tosh3-android.apk` | %s | `%s` |" % (size, sha)
           text = open(path, encoding="utf-8").read()
-          new, found = re.subn(r"^\\| `tosh3-android\\.apk` \\|.*$", lambda _: row, text, count=1, flags=re.M)
+          new, found = re.subn(r"^\| `tosh3-android\.apk` \|.*$", lambda _: row, text, count=1, flags=re.M)
           if not found:
-              new = text.rstrip("\\n") + "\\n" + row + "\\n"
+              new = text.rstrip("\n") + "\n" + row + "\n"
           open(path, "w", encoding="utf-8").write(new)
           PY
           gh release edit "$tag" --notes-file "$body" --repo "$GITHUB_REPOSITORY"
@@ -411,7 +411,7 @@ jobs:
           with open(path, encoding="utf-8") as handle:
               text = handle.read()
           row = "| `tosh3-android.apk` | — | _no APK in this release: the Android build failed_ |"
-          text, found = re.subn(r"^\\| `tosh3-android\\.apk` \\|.*$", lambda _: row, text, count=1, flags=re.M)
+          text, found = re.subn(r"^\| `tosh3-android\.apk` \|.*$", lambda _: row, text, count=1, flags=re.M)
           if found:
               with open(path, "w", encoding="utf-8") as handle:
                   handle.write(text)
