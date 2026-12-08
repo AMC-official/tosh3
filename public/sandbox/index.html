@@ -13,19 +13,93 @@
     <canvas id="stage" width="480" height="360"></canvas>
     <pre id="out" style="position:absolute;top:0;left:0;margin:0;padding:4px;max-width:470px;color:#c00;font:12px monospace;white-space:pre-wrap"></pre>
     <!--
-      Everything here is a CLASSIC script. This page runs in a sandboxed iframe (opaque origin),
-      where <script type="module"> needs CORS headers that the dev server doesn't send for it,
-      so a module entry silently never ran. Classic scripts have no such requirement.
+      This page runs in a sandboxed iframe (opaque origin), where <script type="module"> needs CORS
+      headers the dev server doesn't send, so everything here is a CLASSIC script.
       The vendor bundles are copied into public/vendor/ by scripts/copy-scratch-assets.mjs.
+
+      There are two ways to boot:
+        • normally this frame loads the bundles itself;
+        • with ?inject=1 the host page downloads them and posts the sources here. A sandboxed frame
+          has an opaque origin, so its requests carry no cookies — a host behind a sign-in proxy
+          (or any cookie-gated preview) answers them with 403 — while the host page itself can fetch
+          them with its own credentials. The frame then runs the sources in order.
     -->
-    <script src="../vendor/scratch-storage.js"></script>
-    <script src="../vendor/scratch-audio.js"></script>
-    <script src="../vendor/scratch-svg-renderer.js"></script>
-    <script src="../vendor/scratch-vm.js"></script>
-    <script src="../vendor/scratch-render.js"></script>
     <script>
-      // cache-bust: the parent loads this page with ?v=<timestamp>, so the main script is always fresh
-      document.write('<script src="./sandbox-main.js' + location.search + '"><\/script>')
+      (function () {
+        var params = new URLSearchParams(location.search)
+        var embedded = window.parent !== window
+
+        // The host's real origin, learned even though this document's own origin is opaque.
+        function hostOrigin() {
+          try {
+            if (location.ancestorOrigins && location.ancestorOrigins.length) return location.ancestorOrigins[0]
+          } catch (e) {}
+          try {
+            if (document.referrer) {
+              var o = new URL(document.referrer).origin
+              if (o && o !== "null") return o
+            }
+          } catch (e) {}
+          return "*"
+        }
+        var HOST = hostOrigin()
+        var TARGET = !HOST || HOST === "null" ? "*" : HOST
+        function post(msg) { window.parent.postMessage(msg, TARGET) }
+        function fromHost(ev) {
+          if (ev.source !== window.parent) return false
+          return HOST === "*" || ev.origin === HOST
+        }
+        function block(name, text) { document.getElementById("out").textContent += text + "\n" }
+
+        if (embedded && params.get("inject") === "1") {
+          var settled = false
+          var timer = setTimeout(function () {
+            if (settled) return
+            settled = true
+            post({ type: "scriptError", name: "the stage scripts (the host sent none)" })
+            block("stage", "The host did not send the stage scripts.")
+          }, 30_000) // the host may be fetching ~13 MB on a slow link
+          window.addEventListener("message", function (ev) {
+            if (settled || !fromHost(ev)) return
+            var msg = ev.data
+            if (!msg || msg.type !== "boot" || !Array.isArray(msg.scripts) || msg.scripts.length > 8) return
+            settled = true
+            clearTimeout(timer)
+            try {
+              for (var i = 0; i < msg.scripts.length; i++) {
+                var s = msg.scripts[i]
+                if (!s || typeof s.source !== "string" || typeof s.name !== "string") continue
+                // indirect eval: the bundle runs as global code, exactly like a <script> tag
+                ;(0, eval)(s.source + "\n//# sourceURL=" + s.name)
+              }
+              post({ type: "booted" })
+            } catch (e) {
+              var why = e && e.message ? e.message : String(e)
+              block("stage", "The stage scripts could not run: " + why)
+              post({ type: "scriptError", name: "the stage scripts (" + why + ")" })
+            }
+          })
+          return
+        }
+
+        // Normal boot. A blocked request is reported straight away, so the host can retry in
+        // inject mode instead of waiting for its startup watchdog to expire.
+        window.__stageScriptFailed = function (name) {
+          if (embedded) post({ type: "scriptError", name: name })
+          else block("stage", "Could not load " + name)
+        }
+        var files = [
+          "../vendor/scratch-storage.js",
+          "../vendor/scratch-svg-renderer.js",
+          "../vendor/scratch-vm.js",
+          "../vendor/scratch-render.js",
+        ]
+        for (var i = 0; i < files.length; i++) {
+          document.write('<script src="' + files[i] + '" onerror="window.__stageScriptFailed && window.__stageScriptFailed(\'' + files[i] + '\')"><\/script>')
+        }
+        // cache-bust: the parent loads this page with ?v=<timestamp>, so the main script is always fresh
+        document.write('<script src="./sandbox-main.js' + location.search + '" onerror="window.__stageScriptFailed && window.__stageScriptFailed(\'sandbox-main.js\')"><\/script>')
+      })()
     </script>
   </body>
 </html>

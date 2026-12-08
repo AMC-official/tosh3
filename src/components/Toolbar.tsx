@@ -21,11 +21,17 @@ interface Props {
   onProjects(): void
   /** Open the built-in asset library. */
   onAssets(): void
+  /** Open the snippet library. */
+  onSnippets(): void
+  /** Open the version history (named snapshots + diff). */
+  onVersions(): void
+  /** Export the project as a standalone HTML file. */
+  onExportHtml(): void
 }
 
 const btn = "flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2.5 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-200 sm:px-3"
 
-export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, canUndo, canRedo, onUndo, onRedo, onNew, onBackpack, onProjects, onAssets }: Props) {
+export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExample, projectName, canUndo, canRedo, onUndo, onRedo, onNew, onBackpack, onProjects, onAssets, onSnippets, onVersions, onExportHtml }: Props) {
   const file = useRef<HTMLInputElement>(null)
   const [help, setHelp] = useState(false)
 
@@ -63,11 +69,20 @@ export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExam
         <button onClick={onDownload} title="Save the project as .sb3" aria-label="Save the project as .sb3" className={btn}>
           <Icon name="download" className="h-4 w-4" /> <span className="hidden sm:inline">Save .sb3</span>
         </button>
+        <button onClick={onExportHtml} title="Export the project as a standalone HTML file" aria-label="Export the project as a standalone HTML file" className={btn}>
+          <Icon name="image" className="h-4 w-4" /> <span className="hidden sm:inline">Export HTML</span>
+        </button>
         <button onClick={onBackpack} title="Backpack: sprites, costumes and sounds to reuse" aria-label="Open the backpack" className={btn}>
           <Icon name="backpack" className="h-4 w-4" /> <span className="hidden sm:inline">Backpack</span>
         </button>
         <button onClick={onAssets} title="Asset library: ready-to-use sprites, costumes, backdrops and sounds" aria-label="Open the asset library" className={btn}>
           <Icon name="assets" className="h-4 w-4" /> <span className="hidden sm:inline">Assets</span>
+        </button>
+        <button onClick={onSnippets} title="Snippets: reusable code fragments" aria-label="Open the snippet library" className={btn}>
+          <Icon name="code" className="h-4 w-4" /> <span className="hidden sm:inline">Snippets</span>
+        </button>
+        <button onClick={onVersions} title="Version history: named snapshots and diffs" aria-label="Open version history" className={btn}>
+          <Icon name="history" className="h-4 w-4" /> <span className="hidden sm:inline">Versions</span>
         </button>
         <select
           aria-label="Load an example into this sprite"

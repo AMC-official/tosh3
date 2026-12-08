@@ -4,7 +4,12 @@ import { compileTarget } from "./astToScratch3"
 import { dataUrlBytes, hash32 } from "../project/assets"
 import type { Project, RawScripts, Target } from "../project/model"
 
-export type BuildResult = { ok: true; buffer: ArrayBuffer } | { ok: false; error: string }
+export type BuildResult =
+  | { ok: true; buffer: ArrayBuffer }
+  | { ok: false; error: string; cancelled?: boolean }
+
+/** A job can be stopped between targets: the worker flips this when a newer compile replaces it. */
+export interface AbortFlag { readonly aborted: boolean }
 
 const FALLBACK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>`
 const RAW_EXTENSION_PREFIXES = new Set(["pen", "music", "videoSensing", "translate", "text2speech", "makeymakey", "microbit"])
@@ -94,7 +99,8 @@ export function mergeRaw(
 }
 
 /** `preview`: never fail on bad code (scripts are skipped), so the stage can still show sprites while you type. */
-export async function buildSb3(project: Project, opts: { preview?: boolean } = {}): Promise<BuildResult> {
+export async function buildSb3(project: Project, opts: { preview?: boolean; signal?: AbortFlag } = {}): Promise<BuildResult> {
+  const cancelled = (): BuildResult => ({ ok: false, error: "Compilation cancelled", cancelled: true })
   try {
     const zip = new JSZip()
     const globalVarIds = new Map(project.globalVars.map((n, i) => [n, `gv${i}`] as const))
@@ -108,6 +114,8 @@ export async function buildSb3(project: Project, opts: { preview?: boolean } = {
     const extensions = new Set<string>()
 
     for (const [ti, t] of project.targets.entries()) {
+      // Checked between targets (and before packing the zip): a superseded compile stops early.
+      if (opts.signal?.aborted) return cancelled()
       const scope = {
         vars: [...project.globalVars, ...(t.isStage ? [] : t.vars)],
         lists: [...project.globalLists, ...(t.isStage ? [] : t.lists)],
@@ -155,6 +163,7 @@ export async function buildSb3(project: Project, opts: { preview?: boolean } = {
       )
     }
 
+    if (opts.signal?.aborted) return cancelled()
     targets[0].broadcasts = Object.fromEntries([...broadcasts].map(([n, id]) => [id, n])) // the Stage owns broadcast messages
     zip.file("project.json", JSON.stringify({ targets, monitors: [], extensions: [...extensions], meta: { semver: "3.0.0", vm: "0.2.0", agent: "tosh3" } }))
     return { ok: true, buffer: await zip.generateAsync({ type: "arraybuffer" }) }

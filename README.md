@@ -1,5 +1,5 @@
 # Tosh3
-[![Release](https://img.shields.io/badge/release-v0.8.2b--r1-purple)](https://github.com/AMC-official/tosh3/releases)
+[![Release](https://img.shields.io/badge/release-v0.9.0b--r1-purple)](https://github.com/AMC-official/tosh3/releases)
 [![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
@@ -207,6 +207,12 @@ keep the copyright and license notices in place. It comes with no warranty.
 
 - The Scratch audio bundle is not built in this environment, so `public/vendor/scratch-audio.js` may be missing and
   the stage logs a harmless 404 for it; Tosh3 falls back to a built-in audio engine.
-- The stage runs in a sandboxed iframe. If it misses its startup watchdog it retries with `allow-same-origin`
-  (visible as an info line in the console); this is expected.
+- The stage runs in a sandboxed iframe that gets `allow-scripts` and nothing else. That frame has an opaque
+  origin, so its requests carry no cookies: behind a sign-in proxy (such as a preview URL) the vendor bundles
+  answer 403. When the frame reports that it could not load a script, the app fetches the bundles itself, with
+  its own credentials, and hands them to the frame, which runs them in order — the sandbox stays strict. If it
+  still misses its startup watchdog it reloads once (visible as an info line in the console); it never falls
+  back to `allow-same-origin` on its own, because that would give a project the app's own origin. As a last
+  resort the stage error offers a **Try a relaxed sandbox** button — an explicit, logged opt-in. Messages
+  between the app and the stage are origin-checked, size-checked and rate limited.
 - `dist/` is a snapshot of the last verified build — run `npm run build` after changing source.

@@ -64,6 +64,7 @@ const P: Record<string, ReactNode> = {
   check: <path d="M20 6 9 17l-5-5" />,
   eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
   library: <><path d="M4 4h4v16H4z" /><path d="M10 4h4v16h-4z" /><path d="m17 4.5 3.5 15.5" /></>,
+  history: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3" /></>,
   search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
   backpack: <><path d="M4 11a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" /><path d="M9 7V6a3 3 0 0 1 6 0v1" /><path d="M4 15h16" /><path d="M9 15v3" /><path d="M15 15v3" /></>,
 }

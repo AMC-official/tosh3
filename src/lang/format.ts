@@ -44,6 +44,8 @@ export function indentDepth(textBefore: string, lineText: string): number {
 
 export interface Normalized {
   text: string
+  /** original 1-based line number of each line of `text` */
+  lineMap: number[]
   /** map an offset in `text` back to an offset in the original source */
   toOriginal(offset: number): number
 }
@@ -65,6 +67,7 @@ export function normalize(source: string): Normalized {
   const lines = source.split("\n")
   const removed: { at: number; len: number }[] = [] // `at` = offset in normalized text
   const out: string[] = []
+  const lineMap: number[] = [] // normalized line index -> original line number
   let depth = 0
   let normPos = 0
   let prevBlank = true // blank lines at the very start are padding anyway
@@ -78,6 +81,7 @@ export function normalize(source: string): Normalized {
       removed.push({ at: normPos, len: line.length + sep })
     } else {
       out.push(clean)
+      lineMap.push(i + 1)
       normPos += clean.length + sep
       prevBlank = blank
       if (t) {
@@ -88,6 +92,7 @@ export function normalize(source: string): Normalized {
   })
   return {
     text: out.join("\n"),
+    lineMap,
     toOriginal(offset) {
       let o = offset
       for (const r of removed) if (r.at <= offset) o += r.len

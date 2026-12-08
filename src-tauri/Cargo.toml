@@ -1,6 +1,6 @@
 [package]
 name = "tosh3"
-version = "0.8.0"
+version = "0.9.0"
 description = "Tosh3 — a text-to-Scratch 3.0 IDE"
 authors = ["AMC-official"]
 license = "AGPL-3.0-only"

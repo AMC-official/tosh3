@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react"
-import Editor from "./components/Editor"
+import Editor, { type EditorHandle } from "./components/Editor"
+import SnippetsDialog from "./components/SnippetsDialog"
+import VersionsDialog from "./components/VersionsDialog"
 import Player, { PlayerHandle } from "./components/Player"
 import Toolbar from "./components/Toolbar"
 import DataPanel from "./components/DataPanel"
@@ -13,8 +15,9 @@ import CostumesTab from "./components/CostumesTab"
 import SoundsTab from "./components/SoundsTab"
 import { Icon, type IconName } from "./components/Icons"
 import BootLoader from "./components/BootLoader"
-import CompilerLoader from "./components/CompilerLoader"
-import { buildSb3 } from "./compiler/sb3"
+import CommandPalette, { type Command } from "./components/CommandPalette"
+import CompilerLoader, { type CompilerStatus } from "./components/CompilerLoader"
+import { useCompilation } from "./compiler/useCompilation"
 import { scanDefines } from "./lang/defs"
 import { EXAMPLES, defaultProject, makeSprite, type SpriteKind } from "./project/examples"
 import { costumeFromFile, importSb3, importSprite3, sniffProject } from "./project/import"
@@ -23,6 +26,8 @@ import { addRecent, clearAutosave, listRecent, loadAutosave, removeRecent, saveA
 import { useHistory } from "./project/history"
 import { addToBackpack, setBackpackZoneDrop, type BackpackItem, type BackpackPlace } from "./project/backpack"
 import type { Watcher } from "./sandbox/protocol"
+
+const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+"
 
 type Tab = "code" | "costumes" | "sounds"
 /** Which panel is open as a full-screen sheet on phones (always null on desktop). */
@@ -35,7 +40,7 @@ export default function App() {
   // Loading states
   const [booting, setBooting] = useState(true)
   const [compiling, setCompiling] = useState(false)
-  const [compilerStatus, setCompilerStatus] = useState<"parsing" | "building" | "vm-init" | "complete" | "error">("parsing")
+  const [compilerStatus, setCompilerStatus] = useState<CompilerStatus>("parsing")
   const [recent, setRecent] = useState<RecentEntry[]>([])
   const [selId, setSelId] = useState(() => project.targets[1].id)
   const [tab, setTab] = useState<Tab>("code")
@@ -44,6 +49,11 @@ export default function App() {
   const [projectsOpen, setProjectsOpen] = useState(false)
   const [assetLibraryOpen, setAssetLibraryOpen] = useState(false)
   const [assetLibraryFilter, setAssetLibraryFilter] = useState<AssetEntry["kind"] | undefined>(undefined)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [snippetsOpen, setSnippetsOpen] = useState(false)
+  const [versionsOpen, setVersionsOpen] = useState(false)
+  const [exportingHtml, setExportingHtml] = useState(false)
+  const editorRef = useRef<EditorHandle>(null)
   // Variables pinned onto the stage (see the eye in the variables panel).
   // "g:name" is a global, "l:targetId:name" a sprite's own.
   const [monitors, setMonitors] = useState<string[]>([])
@@ -88,6 +98,13 @@ export default function App() {
   const player = useRef<PlayerHandle>(null)
   const projectRef = useRef(project)
   projectRef.current = project
+
+  // Compilation runs on a worker thread, debounced and cancellable (see CompilationManager).
+  const { compile, check: checkSyntax, status: compileStatus } = useCompilation()
+  // While a build is in flight the loader shows the phase the compiler reports.
+  useEffect(() => {
+    if (compileStatus === "queued" || compileStatus === "compiling") setCompilerStatus(compileStatus)
+  }, [compileStatus])
 
   // Restore the last autosaved project on first load (if any).
   useEffect(() => {
@@ -160,6 +177,18 @@ export default function App() {
     return () => window.removeEventListener("keydown", k, true)
   }, [])
 
+  // Cmd/Ctrl+K opens the command palette from anywhere, including from inside the editor.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return
+      e.preventDefault()
+      e.stopPropagation()
+      setPaletteOpen(open => !open)
+    }
+    window.addEventListener("keydown", k, true)
+    return () => window.removeEventListener("keydown", k, true)
+  }, [])
+
   // Keep the selection valid after undoing away a sprite.
   useEffect(() => {
     if (!project.targets.some(t => t.id === selId))
@@ -226,12 +255,13 @@ export default function App() {
 
   // ---- running
   const run = async () => {
-    setCompilerStatus("parsing")
     setCompiling(true)
+    setCompilerStatus("compiling")
     player.current?.event("Run: compiling the project…")
     const t0 = performance.now()
-    const r = await buildSb3(projectRef.current)
+    const r = await compile(projectRef.current, { debounceMs: 0 })
     if (!r.ok) {
+      if (r.cancelled) { setCompiling(false); return } // a newer compile took over the loader
       setCompilerStatus("error")
       player.current?.error(r.error)
       scheduleDismiss()
@@ -245,22 +275,128 @@ export default function App() {
   }
   /** Show sprites on the stage without running (tolerates code that doesn't parse yet). */
   const showStage = async () => {
-    setCompilerStatus("parsing")
     setCompiling(true)
-    const r = await buildSb3(projectRef.current, { preview: true })
-    if (r.ok) player.current?.load(r.buffer)
+    const r = await compile(projectRef.current, { preview: true, debounceMs: 0 })
+    if (!r.ok) {
+      if (r.cancelled) { setCompiling(false); return }
+      setCompilerStatus("error")
+      scheduleDismiss()
+      return
+    }
+    player.current?.load(r.buffer)
     setCompilerStatus("complete")
     scheduleDismiss()
   }
   const download = async () => {
-    const r = await buildSb3(projectRef.current)
-    if (!r.ok) return player.current?.error(r.error)
+    const r = await compile(projectRef.current, { debounceMs: 0 })
+    if (!r.ok) {
+      if (r.cancelled) return
+      return player.current?.error(r.error)
+    }
     const a = document.createElement("a")
     a.href = URL.createObjectURL(new Blob([r.buffer], { type: "application/x.scratch.sb3" }))
     a.download = "project.sb3"
     a.click()
     URL.revokeObjectURL(a.href)
     player.current?.event(`Saved project.sb3 (${r.buffer.byteLength} bytes)`)
+  }
+
+  /** Export the compiled project as a single self-contained HTML file. */
+  const exportHtml = async () => {
+    if (exportingHtml) return
+    setExportingHtml(true)
+    try {
+      const r = await compile(projectRef.current, { debounceMs: 0 })
+      if (!r.ok) {
+        if (r.cancelled) return
+        return player.current?.error(r.error)
+      }
+      const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "") + "/"
+      const fetchText = async (p: string) => {
+        const res = await fetch(base + p)
+        if (!res.ok) throw new Error(`Could not load ${p} (${res.status})`)
+        return res.text()
+      }
+      const [vm, render, storage, svg] = await Promise.all([
+        fetchText("vendor/scratch-vm.js"),
+        fetchText("vendor/scratch-render.js"),
+        fetchText("vendor/scratch-storage.js"),
+        fetchText("vendor/scratch-svg-renderer.js"),
+      ])
+      const sandboxMain = await fetchText("sandbox/sandbox-main.js")
+      // base64-encode the sb3 buffer in chunks (btoa chokes on huge strings).
+      const bytes = new Uint8Array(r.buffer)
+      let binary = ""
+      const CHUNK = 0x8000
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + CHUNK)))
+      }
+      const projectB64 = btoa(binary)
+      const safe = (s: string) => s.replace(/<\/script>/gi, "<\\/script>")
+      const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${projectName.replace(/[<>]/g, "")} — Tosh3 export</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: grid; place-items: center; font-family: system-ui, sans-serif; }
+  #stage { display: block; background: #fff; }
+  #out { position: absolute; top: 0; left: 0; margin: 0; padding: 4px; max-width: 90vw; color: #c00; font: 12px monospace; white-space: pre-wrap; }
+  #hint { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; color: #aaa; font: 12px system-ui; }
+</style>
+</head>
+<body>
+<canvas id="stage" width="480" height="360"></canvas>
+<pre id="out"></pre>
+<div id="hint">Exported from Tosh3 — click the stage to enable sound.</div>
+<script>${safe(vm)}</script>
+<script>${safe(render)}</script>
+<script>${safe(storage)}</script>
+<script>${safe(svg)}</script>
+<script>window.__TOSH_PROJECT = "${projectB64}";</script>
+<script>
+(function () {
+  function decode(b64) {
+    var bin = atob(b64);
+    var buf = new ArrayBuffer(bin.length);
+    var v = new Uint8Array(buf);
+    for (var i = 0; i < bin.length; i++) v[i] = bin.charCodeAt(i);
+    return buf;
+  }
+  function load() {
+    try {
+      var buf = decode(window.__TOSH_PROJECT);
+      window.postMessage({ type: "load", buffer: buf, autostart: true }, "*");
+    } catch (e) {
+      var o = document.getElementById("out");
+      if (o) o.textContent = "Could not load the project: " + (e && e.message ? e.message : e);
+    }
+  }
+  var loaded = false;
+  function loadOnce() { if (loaded) return; loaded = true; load(); }
+  window.addEventListener("message", function (ev) {
+    if (ev.data && ev.data.type === "ready") loadOnce();
+  });
+  // If the sandbox was already ready (or signals differently), try once after load.
+  window.addEventListener("load", function () { setTimeout(loadOnce, 300); });
+})();
+</script>
+<script>${safe(sandboxMain)}</script>
+</body>
+</html>`
+      const a = document.createElement("a")
+      a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }))
+      a.download = (projectName || "project").replace(/[^\w.-]+/g, "_") + ".html"
+      a.click()
+      URL.revokeObjectURL(a.href)
+      player.current?.event(`Exported standalone HTML (${Math.round(html.length / 1024)} KB)`)
+    } catch (e: any) {
+      player.current?.error(`Could not export HTML: ${e?.message ?? e}`)
+    } finally {
+      setExportingHtml(false)
+    }
   }
 
   /**
@@ -510,6 +646,45 @@ export default function App() {
   }
   const pickSprite = (id: string) => { setSelId(id); setPane(null) }
 
+  // ---- command palette (Cmd/Ctrl+K)
+  // Every entry calls one of the app's real actions, so the palette cannot drift from the UI.
+  const commands: Command[] = [
+    { id: "run", group: "Project", label: "Run project", hint: "green flag", icon: "playTri", keywords: "start play space test", run },
+    { id: "stop", group: "Project", label: "Stop everything", icon: "stopSquare", keywords: "halt end scripts", run: () => player.current?.stop() },
+    { id: "new", group: "Project", label: "New project", icon: "newFile", keywords: "blank start over reset", run: newProject },
+    { id: "save", group: "Project", label: "Save the project as .sb3", icon: "download", keywords: "export download file", run: download },
+    { id: "projects", group: "Project", label: "My projects…", icon: "library", keywords: "open load saved recent", run: () => setProjectsOpen(true) },
+    { id: "assets", group: "Project", label: "Asset library…", icon: "assets", keywords: "costume sound backdrop sprite insert", run: () => { setAssetLibraryFilter(undefined); setAssetLibraryOpen(true) } },
+    { id: "backpack", group: "Project", label: "Toggle the backpack", icon: "backpack", keywords: "storage items copy", run: () => setBackpackOpen(o => !o) },
+    { id: "snippets", group: "Project", label: "Snippets…", icon: "code", keywords: "snippet library reusable insert code", run: () => setSnippetsOpen(true) },
+    { id: "versions", group: "Project", label: "Version history…", icon: "history", keywords: "version history snapshot diff restore", run: () => setVersionsOpen(true) },
+    { id: "export-html", group: "Project", label: "Export as standalone HTML", icon: "image", keywords: "export html standalone share run offline", run: exportHtml },
+    ...(canUndo ? [{ id: "undo", group: "Edit", label: "Undo", hint: `${MOD}Z`, icon: "undo" as IconName, run: () => step("undo") }] : []),
+    ...(canRedo ? [{ id: "redo", group: "Edit", label: "Redo", hint: `${MOD}⇧Z`, icon: "redo" as IconName, run: () => step("redo") }] : []),
+    { id: "panel-code", group: "View", label: "Show the code editor", icon: "code", keywords: "script tab panel", run: () => { setPane(null); setTab("code") } },
+    { id: "panel-stage", group: "View", label: "Show the stage", icon: "eye", keywords: "player preview run sprites", run: () => setPane("stage") },
+    { id: "panel-data", group: "View", label: "Show variables & blocks", icon: "group", keywords: "variables lists custom block panel", run: () => setPane("data") },
+    { id: "tab-costumes", group: "View", label: target.isStage ? "Show the backdrops" : "Show the sprite editor", icon: "brush", keywords: "costume paint draw backdrop", run: () => setTab("costumes") },
+    { id: "tab-sounds", group: "View", label: "Show the sounds", icon: "speaker", keywords: "audio sound editor", run: () => setTab("sounds") },
+    { id: "theme", group: "View", label: dark ? "Switch to light mode" : "Switch to dark mode", icon: dark ? "sun" : "moon", keywords: "theme colour scheme night", run: () => setDark(d => !d) },
+    ...project.targets.map(t => ({
+      id: `sprite:${t.id}`,
+      group: "Sprites",
+      label: `Switch to ${t.isStage ? "the stage" : t.name}`,
+      icon: "cursor" as IconName,
+      keywords: `sprite ${t.isStage ? "stage backdrop" : "character target"}`,
+      run: () => { setSelId(t.id); setPane(null) },
+    })),
+    ...Object.keys(EXAMPLES).map(name => ({
+      id: `example:${name}`,
+      group: "Examples",
+      label: `Load example: ${name}`,
+      icon: "code" as IconName,
+      keywords: "example snippet template try",
+      run: () => example(name),
+    })),
+  ]
+
   const tabBtn = (t: Tab, label: string, icon: IconName) => (
     <button
       onClick={() => setTab(t)}
@@ -556,7 +731,7 @@ export default function App() {
       }}
     >
     <BootLoader visible={booting} onDismiss={() => setBooting(false)} />
-      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onNew={newProject} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} onAssets={() => { setAssetLibraryFilter(undefined); setAssetLibraryOpen(true) }} />
+      <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onNew={newProject} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} onAssets={() => { setAssetLibraryFilter(undefined); setAssetLibraryOpen(true) }} onSnippets={() => setSnippetsOpen(true)} onVersions={() => setVersionsOpen(true)} onExportHtml={exportHtml} />
       <CompilerLoader visible={compiling} status={compilerStatus} onDismiss={dismissLoader} />
       {backpackOpen && (
         <BackpackPanel
@@ -592,7 +767,7 @@ export default function App() {
           </div>
           <div className="min-h-0 flex-1">
             <div className={tab === "code" ? "h-full" : "hidden"}>
-              <Editor doc={target.code} docKey={`${target.id}:${rev}`} defs={defs} dark={dark} onChange={setCode} />
+              <Editor ref={editorRef} doc={target.code} docKey={`${target.id}:${rev}`} defs={defs} dark={dark} onChange={setCode} check={checkSyntax} />
             </div>
             {tab === "costumes" && (
               <CostumesTab
@@ -649,6 +824,22 @@ export default function App() {
           kindFilter={assetLibraryFilter}
           onAdd={addAsset}
           onClose={() => { setAssetLibraryOpen(false); setAssetLibraryFilter(undefined) }}
+        />
+      )}
+      {paletteOpen && <CommandPalette commands={commands} onClose={() => setPaletteOpen(false)} />}
+      {snippetsOpen && (
+        <SnippetsDialog
+          currentCode={target.code}
+          onInsert={code => { editorRef.current?.insert(code); player.current?.info("Inserted snippet.") }}
+          onClose={() => setSnippetsOpen(false)}
+        />
+      )}
+      {versionsOpen && (
+        <VersionsDialog
+          current={project}
+          currentName={projectName}
+          onRestore={(p, name) => { resetProject(p); setProjectName(name); setSelId((p.targets.find((t: any) => !t.isStage) ?? p.targets[0]).id); setRev(r => r + 1); setTab("code"); player.current?.info(`Restored “${name}”.`) }}
+          onClose={() => setVersionsOpen(false)}
         />
       )}
     </div>

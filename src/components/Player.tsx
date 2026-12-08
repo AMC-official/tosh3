@@ -1,4 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react"
+import { MAX_ANSWER_TEXT, MAX_LOG_TEXT, MAX_WATCHERS } from "../sandbox/protocol"
 import type { FromSandbox, LogLevel, SpritePatch, ToSandbox, Watcher } from "../sandbox/protocol"
 import { FlagGlyph, Icon, PauseGlyph, PlayGlyph, StopGlyph } from "./Icons"
 import { VirtualJoystick, VirtualKeyboard } from "./StageOverlays"
@@ -36,6 +37,40 @@ const EDITABLE = "input, textarea, select, .cm-editor, [contenteditable=true]"
 const STARTUP_MS = 4000
 const BUILD = Date.now() // new value on every page load -> the stage page is never served from cache
 const MAX_LOGS = 600
+
+/**
+ * The stage's classic scripts, in load order. The app fetches them with its own credentials and
+ * hands them to the frame when the frame cannot load them itself: a sandboxed frame has an
+ * opaque origin, so its requests carry no cookies, and a host behind a sign-in proxy answers
+ * them with 403. The frame runs whatever it is sent (see public/sandbox/index.html).
+ */
+const STAGE_SCRIPTS: { path: string; optional?: boolean; fresh?: boolean }[] = [
+  { path: "vendor/scratch-storage.js" },
+  { path: "vendor/scratch-svg-renderer.js", optional: true }, // only needed to convert Scratch 2 / 1 costumes
+  { path: "vendor/scratch-vm.js" },
+  { path: "vendor/scratch-render.js" },
+  { path: "sandbox/sandbox-main.js", fresh: true },
+]
+let stageSources: Promise<{ name: string; source: string }[]> | null = null
+function loadStageSources() {
+  if (!stageSources) {
+    const base = import.meta.env.BASE_URL
+    stageSources = Promise.all(STAGE_SCRIPTS.map(async ({ path, optional, fresh }) => {
+      const url = `${base}${path}${fresh ? `?v=${BUILD}` : ""}`
+      try {
+        const r = await fetch(url, { credentials: "same-origin" })
+        if (!r.ok) throw new Error(`HTTP ${r.status}`)
+        return { name: path, source: await r.text() }
+      } catch (e) {
+        if (optional) return null // the stage falls back when a script like this is missing
+        throw new Error(`${path} (${e instanceof Error ? e.message : String(e)})`)
+      }
+    })).then(list => list.filter((s): s is { name: string; source: string } => s !== null))
+    // a failed load must not be cached forever; the next attempt may well succeed
+    stageSources.catch(() => { stageSources = null })
+  }
+  return stageSources
+}
 
 const ENGINE: LogLevel[] = ["event", "info"]
 const OUTPUT: LogLevel[] = ["say", "think"]
@@ -78,8 +113,19 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
   const [booted, setBooted] = useState(false)
   const [boot, setBoot] = useState("starting stage…")
   const [stageError, setStageError] = useState<string | null>(null)
-  // Strict sandbox first; if the stage never starts, retry once with allow-same-origin.
+  // The stage stays in a strict `allow-scripts` sandbox: it never gets `allow-same-origin` on its
+  // own, because that would hand a project the app's own origin — exactly what the sandbox exists
+  // to prevent. If it never boots we reload it once; a relaxed reload is only ever a button the
+  // user presses (some hosts, like preview proxies, need cookies the opaque origin cannot send).
+  const [attempt, setAttempt] = useState(0)
   const [relaxed, setRelaxed] = useState(false)
+  // "inject": the frame could not fetch its scripts, so this page fetches them and sends them over
+  const [inject, setInject] = useState(false)
+  const injectRef = useRef(inject)
+  injectRef.current = inject
+  const [frameLoaded, setFrameLoaded] = useState(0) // bumped by the frame's onLoad
+  const sawStage = useRef(false) // the frame got far enough to send a status or a log
+  const fetching = useRef(false) // the stage scripts are on their way to the frame
   const ready = useRef(onReady)
   ready.current = onReady
   const isReady = useRef(false)
@@ -88,6 +134,8 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
   const conversions = useRef(new Map<number, { ok(b: ArrayBuffer): void; fail(e: Error): void }>())
   const convId = useRef(0)
 
+  // targetOrigin stays "*" because the sandboxed frame has an opaque origin ("null"), which
+  // postMessage cannot be addressed to directly; the frame accepts nothing but our messages.
   const post = (m: ToSandbox) => frame.current?.contentWindow?.postMessage(m, "*")
   /** Key press from an on-screen control, delivered to the project like a real key. */
   const sendKey = useCallback((key: string, isDown: boolean) => post({ type: "key", key, isDown }), [])
@@ -123,28 +171,42 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
 
   useEffect(() => {
     const h = (e: MessageEvent<FromSandbox>) => {
+      // Only the stage frame, and only from our own page or its opaque sandbox origin, may
+      // report to the app: a frame that navigated elsewhere cannot talk to the console.
       if (e.source !== frame.current?.contentWindow) return
+      if (e.origin !== "null" && e.origin !== window.location.origin) return
       const m = e.data
-      if (m.type === "status") setBoot(m.text)
-      else if (m.type === "ready") {
+      if (!m || typeof m.type !== "string") return
+      if (m.type === "status") { sawStage.current = true; setBoot(m.text) }
+      else if (m.type === "scriptError") {
+        // The frame's own requests were blocked (no cookies from an opaque origin). Fetch the
+        // scripts here instead and hand them over; the frame reloads in that mode.
+        if (!injectRef.current) {
+          addLog("warn", `The stage couldn't load ${m.name} by itself; loading the stage scripts through the app…`)
+          setInject(true)
+        }
+      } else if (m.type === "ready") {
         isReady.current = true
         setBooted(true); setStageError(null); setBoot("ready")
         // first boot: the queued project is the initial load. A later boot (sandbox retry)
         // has nothing queued, so ask the host to send the current project again.
         if (pending.current) { post(pending.current); pending.current = null }
         else ready.current?.()
-        post({ type: "watch", vars: watching.current })
+        post({ type: "watch", vars: watching.current.slice(0, MAX_WATCHERS) })
       } else if (m.type === "started") setRunning(true)
       else if (m.type === "converted") { conversions.current.get(m.id)?.ok(m.buffer); conversions.current.delete(m.id) }
       else if (m.type === "convertError") { conversions.current.get(m.id)?.fail(new Error(m.message)); conversions.current.delete(m.id) }
       else if (m.type === "log") {
-        addLog(m.level, m.text, m.sprite)
-        if (m.level === "error" && !isReady.current) setStageError(m.text) // keep boot failures visible
+        sawStage.current = true
+        // the stage clips its own lines; clip again so a bad frame cannot grow the console without bound
+        const text = m.text.length > MAX_LOG_TEXT ? m.text.slice(0, MAX_LOG_TEXT) + "…" : m.text
+        addLog(m.level, text, m.sprite)
+        if (m.level === "error" && !isReady.current) setStageError(text) // keep boot failures visible
       } else if (m.type === "values") {
         const next: Record<string, string> = {}
-        m.values.forEach(v => { next[v.key] = v.text })
+        m.values.slice(0, MAX_WATCHERS).forEach(v => { next[v.key] = v.text })
         setValues(next)
-      } else if (m.type === "ask") { setQuestion(m.question); setAnswer("") }
+      } else if (m.type === "ask") { setQuestion(m.question === null ? null : String(m.question).slice(0, 500)); setAnswer("") }
     }
     window.addEventListener("message", h)
     return () => window.removeEventListener("message", h)
@@ -154,29 +216,60 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
   const watching = useRef<Watcher[]>(watchers ?? [])
   watching.current = watchers ?? []
   useEffect(() => {
-    if (isReady.current) post({ type: "watch", vars: watching.current })
+    if (isReady.current) post({ type: "watch", vars: watching.current.slice(0, MAX_WATCHERS) })
   }, [watchers])
 
-  // watchdog: no "ready" from the stage -> fall back once, then report
+  // watchdog: nothing at all from the stage -> try the injected scripts; then reload once; then report
   useEffect(() => {
     isReady.current = false
     setBooted(false)
+    sawStage.current = false
     const t = setTimeout(() => {
-      if (isReady.current) return
-      if (!relaxed) {
-        addLog("info", "Stage didn't start in strict sandbox mode; retrying with a same-origin sandbox…")
-        setRelaxed(true)
+      if (isReady.current || fetching.current) return // still downloading the stage scripts
+      if (!sawStage.current && !injectRef.current) {
+        // no status, no log: the frame never got as far as running its scripts
+        addLog("info", "The stage's script requests did not arrive; loading them through the app…")
+        setInject(true)
+      } else if (attempt === 0) {
+        addLog("info", "Stage didn't start; reloading the sandbox…")
+        setAttempt(1)
       } else {
         setStageError(s => s ?? `The stage did not start (last step: ${boot}).`)
       }
     }, STARTUP_MS)
     return () => clearTimeout(t)
-  }, [relaxed])
+  }, [attempt, inject, relaxed])
+
+  // In inject mode the frame waits for these; send them once it has loaded.
+  useEffect(() => {
+    if (!inject || frameLoaded === 0) return
+    let cancelled = false
+    fetching.current = true
+    loadStageSources()
+      .then(scripts => { if (!cancelled) post({ type: "boot", scripts }) })
+      .catch(e => {
+        if (cancelled) return
+        setStageError(`Could not load the stage scripts: ${e instanceof Error ? e.message : String(e)}`)
+      })
+      .finally(() => { fetching.current = false })
+    return () => { cancelled = true }
+  }, [inject, frameLoaded])
+
+  // Explicit opt-in only: a same-origin sandbox is no sandbox at all, so it is offered as a
+  // last resort when the strict one cannot even load its scripts, and never applied silently.
+  const allowRelaxed = () => {
+    addLog("warn", "Relaxed sandbox: the stage now shares this page's origin. Only do this if you trust the project.")
+    setStageError(null)
+    setRelaxed(true)
+    setInject(false) // with cookies available again, let the frame load its own scripts
+    setAttempt(0)
+  }
 
   // forward the keyboard to the project (unless you're typing in the editor or a field)
   useEffect(() => {
     const k = (isDown: boolean) => (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.(EDITABLE)) return
+      if (!e.key || e.key.length > 32) return
       post({ type: "key", key: e.key, isDown })
     }
     const down = k(true), up = k(false)
@@ -191,7 +284,7 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
   const togglePause = () => { post({ type: paused ? "resume" : "pause" }); setPaused(p => !p) }
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    post({ type: "answer", text: answer })
+    post({ type: "answer", text: answer.slice(0, MAX_ANSWER_TEXT) })
     setQuestion(null)
   }
 
@@ -287,16 +380,24 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
         <div className="-mt-2 rounded-b border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700">
           {stageError}{" "}
           <a className="underline" href={`${import.meta.env.BASE_URL}sandbox/index.html`} target="_blank" rel="noreferrer">Open the stage page</a> to see its own error output.
+          {!relaxed && (
+            <button
+              type="button" onClick={allowRelaxed}
+              title="Run the stage with allow-same-origin. Weaker isolation — use only when the strict sandbox cannot start."
+              className="ml-1 underline"
+            >Try a relaxed sandbox</button>
+          )}
         </div>
       )}
       <div className={`relative ${full ? "flex min-h-0 flex-1 items-center justify-center overflow-hidden" : ""}`}>
         <iframe
-          key={relaxed ? "relaxed" : "strict"}
+          key={`stage-${relaxed ? "relaxed" : "strict"}-${inject ? "injected" : "self"}-${attempt}`}
           ref={frame}
           title="stage"
           sandbox={relaxed ? "allow-scripts allow-same-origin" : "allow-scripts"}
           allow="autoplay"
-          src={`${import.meta.env.BASE_URL}sandbox/index.html?v=${BUILD}`}
+          onLoad={() => setFrameLoaded(n => n + 1)}
+          src={`${import.meta.env.BASE_URL}sandbox/index.html?v=${BUILD}&attempt=${attempt}${inject ? "&inject=1" : ""}`}
           className={full
             ? "h-full w-full border-0 bg-black"
             : `-mt-2 aspect-[4/3] h-auto w-full max-w-[480px] border border-neutral-300 bg-surface shadow-sm ${stageError ? "rounded" : "rounded-b-lg"}`}

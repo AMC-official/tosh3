@@ -1,11 +1,108 @@
 // Boots scratch-vm + scratch-render inside the sandboxed iframe.
 // Message types are documented in src/sandbox/protocol.ts.
 (function () {
-  function post(msg) { window.parent.postMessage(msg, "*") }
+  // ---- hardened messaging ---------------------------------------------------
+  // This page runs in a sandboxed iframe, so its own origin may be opaque ("null"). The host
+  // page still has a real origin: learn it, address every message to it (never a wildcard
+  // unless this page was opened directly) and accept nothing that did not come from it.
+  function hostOrigin() {
+    try {
+      if (location.ancestorOrigins && location.ancestorOrigins.length) return location.ancestorOrigins[0]
+    } catch (e) {}
+    try {
+      if (document.referrer) {
+        var o = new URL(document.referrer).origin
+        if (o && o !== "null") return o
+      }
+    } catch (e) {}
+    return "*"
+  }
+  var HOST_ORIGIN = hostOrigin()
+  var TARGET_ORIGIN = !HOST_ORIGIN || HOST_ORIGIN === "null" ? "*" : HOST_ORIGIN
+  function post(msg, transfer) { window.parent.postMessage(msg, TARGET_ORIGIN, transfer || []) }
+  /** true only for a message that really came from the host page at its known origin */
+  function fromHost(ev) {
+    if (ev.source !== window.parent) return false
+    return HOST_ORIGIN === "*" || ev.origin === HOST_ORIGIN
+  }
+
+  // ---- limits ---------------------------------------------------------------
+  // Keep in sync with src/sandbox/protocol.ts. Messages in and out are bounded, so neither a
+  // malformed message nor a project spamming the console can exhaust the host page.
+  var MAX_TEXT = 2000
+  var MAX_ANSWER = 4000
+  var MAX_KEY = 64
+  var MAX_WATCHERS = 100
+  var MAX_PROJECT_BYTES = 128 * 1024 * 1024
+  var LOGS_PER_SECOND = 60
+
+  function clip(text, max) {
+    var s = text === null || text === undefined ? "" : String(text)
+    return s.length > max ? s.slice(0, max) + "\u2026" : s
+  }
+  // Console lines are rate limited: a `forever say` project otherwise posts thousands of
+  // messages a second and starves the editor. Extra lines are dropped and counted.
+  var logCount = 0
+  var logStart = 0
+  var suppressed = 0
   function log(level, text, sprite) {
-    post({ type: "log", level: level, text: text, sprite: sprite })
+    var now = Date.now()
+    if (now - logStart >= 1000) {
+      logStart = now
+      logCount = 0
+      if (suppressed) {
+        var n = suppressed
+        suppressed = 0
+        post({ type: "log", level: "warn", text: "(" + n + " console line(s) suppressed: too many in one second)" })
+      }
+    }
+    var s = clip(text, MAX_TEXT)
+    if (logCount >= LOGS_PER_SECOND) { suppressed++; return }
+    logCount++
+    post({ type: "log", level: level, text: s, sprite: sprite })
     // opened directly in a tab (no parent page): show problems on the page itself
-    if (window.parent === window) document.getElementById("out").textContent += level + ": " + text + "\n"
+    if (window.parent === window) document.getElementById("out").textContent += level + ": " + s + "\n"
+  }
+
+  // ---- untrusted input ------------------------------------------------------
+  function isProjectBuffer(b) {
+    return b instanceof ArrayBuffer && b.byteLength > 0 && b.byteLength <= MAX_PROJECT_BYTES
+  }
+  function finite(n) { return typeof n === "number" && isFinite(n) ? n : null }
+  function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)) }
+  /** Only known, in-range sprite properties are applied; anything else is dropped. */
+  function cleanPatch(p) {
+    if (!p || typeof p !== "object") return null
+    var out = {}
+    if (typeof p.name === "string" && p.name) out.name = clip(p.name, 100)
+    var x = finite(p.x), y = finite(p.y)
+    if (x !== null) out.x = clamp(x, -1e6, 1e6)
+    if (y !== null) out.y = clamp(y, -1e6, 1e6)
+    var size = finite(p.size)
+    if (size !== null) out.size = clamp(size, 1, 1000)
+    var direction = finite(p.direction)
+    if (direction !== null) out.direction = direction
+    if (p.rotationStyle === "all around" || p.rotationStyle === "left-right" || p.rotationStyle === "don't rotate") {
+      out.rotationStyle = p.rotationStyle
+    }
+    if (typeof p.visible === "boolean") out.visible = p.visible
+    return out
+  }
+  /** Watched variables, bounded in count and string length. */
+  function cleanWatchers(vars) {
+    if (!Array.isArray(vars)) return []
+    var out = []
+    for (var i = 0; i < vars.length && out.length < MAX_WATCHERS; i++) {
+      var v = vars[i]
+      if (!v || typeof v.key !== "string" || typeof v.name !== "string" || !v.name) continue
+      out.push({
+        key: clip(v.key, 200),
+        label: clip(typeof v.label === "string" ? v.label : v.name, 100),
+        scope: v.scope === "local" ? "local" : "global",
+        sprite: typeof v.sprite === "string" ? clip(v.sprite, 100) : undefined,
+      })
+    }
+    return out
   }
 
   // ---- Scratch's own translate service answers with `Access-Control-Allow-Origin: https://scratch.mit.edu`,
@@ -477,11 +574,12 @@
   window.addEventListener("keyup", function (e) { vm.postIOData("keyboard", { key: e.key, isDown: false }) })
 
   window.addEventListener("message", function (ev) {
-    if (ev.source !== window.parent) return // only the host page may drive us
+    if (!fromHost(ev)) return // only the host page, at its own origin, may drive us
     var msg = ev.data
     if (!msg || typeof msg.type !== "string") return
     try {
       if (msg.type === "load") {
+        if (!isProjectBuffer(msg.buffer)) return log("warn", "Ignored a load message without a valid project file.")
         loading = true
         vm.stopAll()
         vm.loadProject(msg.buffer).then(function () {
@@ -502,9 +600,14 @@
       } else if (msg.type === "run") {
         vm.greenFlag()
       } else if (msg.type === "patch") {
-        applyPatch(msg)
+        if (typeof msg.name !== "string") return log("warn", "Ignored a sprite change without a sprite name.")
+        var props = cleanPatch(msg.props)
+        if (props) applyPatch({ name: msg.name, props: props })
       } else if (msg.type === "convert") {
         // open any Scratch file in the VM (it reads .sb, .sb2 and .sb3) and hand back an .sb3 for the editor to import
+        if (!isProjectBuffer(msg.buffer) || finite(msg.id) === null) {
+          return post({ type: "convertError", id: msg.id, message: "The project file could not be read." })
+        }
         loading = true
         vm.stopAll()
         vm.loadProject(msg.buffer)
@@ -513,7 +616,7 @@
           .then(function (buf) {
             loading = false
             log("event", "Converted a legacy project to .sb3 (" + buf.byteLength + " bytes)")
-            window.parent.postMessage({ type: "converted", id: msg.id, buffer: buf }, "*", [buf])
+            post({ type: "converted", id: msg.id, buffer: buf }, [buf])
           })
           .catch(function (err) {
             loading = false
@@ -533,13 +636,15 @@
         post({ type: "ask", question: null })
         log("event", "Stop: scripts and clones cleared")
       } else if (msg.type === "watch") {
-        watching = Array.isArray(msg.vars) ? msg.vars : []
+        watching = cleanWatchers(msg.vars)
       } else if (msg.type === "key") {
-        vm.postIOData("keyboard", { key: msg.key, isDown: msg.isDown })
-        if (msg.isDown) logKey(msg.key)
+        if (typeof msg.key !== "string" || msg.key.length > MAX_KEY) return
+        vm.postIOData("keyboard", { key: msg.key, isDown: msg.isDown === true })
+        if (msg.isDown === true) logKey(msg.key)
       } else if (msg.type === "answer") {
-        vm.runtime.emit("ANSWER", msg.text)
-        log("event", "Answer: " + msg.text)
+        var reply = typeof msg.text === "string" ? clip(msg.text, MAX_ANSWER) : ""
+        vm.runtime.emit("ANSWER", reply)
+        log("event", "Answer: " + reply)
       }
     } catch (err) {
       log("error", String(err && err.message ? err.message : err))

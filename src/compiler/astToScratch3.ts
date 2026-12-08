@@ -83,6 +83,9 @@ class Builder {
     let first: string | null = null
     let prev: string | null = null
     for (const b of list) {
+      // Parser recovery leaves `["error", message, line]` nodes where a line could not be parsed:
+      // skip them so the valid blocks around them still compile.
+      if (!isBlock(b) || b[0] === "error") continue
       const id = this.block(b, prev ?? parent)
       if (!first) first = id
       if (prev) this.blocks[prev].next = id

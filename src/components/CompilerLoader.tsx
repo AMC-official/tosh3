@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react"
 
-type CompilerStatus = "idle" | "parsing" | "building" | "vm-init" | "complete" | "error"
+export type CompilerStatus = "idle" | "queued" | "compiling" | "parsing" | "building" | "vm-init" | "complete" | "error"
 
 interface CompilerLoaderProps {
   /** Whether the loader should be visible. */
   visible: boolean
-  /** Current compiler status. */
+  /** Current compiler status (mirrors `CompilationManager` while a build is in flight). */
   status?: CompilerStatus
   /** Called when the user taps to dismiss the loader. */
   onDismiss?: () => void
@@ -13,6 +13,8 @@ interface CompilerLoaderProps {
 
 const STATUS_LABELS: Record<CompilerStatus, string> = {
   idle: "",
+  queued: "Queued...",
+  compiling: "Compiling...",
   parsing: "Parsing grammar...",
   building: "Building AST...",
   "vm-init": "Initializing VM...",
@@ -20,25 +22,19 @@ const STATUS_LABELS: Record<CompilerStatus, string> = {
   error: "Error occurred",
 }
 
-const CYCLING_STATUSES: CompilerStatus[] = ["parsing", "building", "vm-init"]
-
 const FADE_MS = 300
 
 /**
  * Project / compiler loading state.
- * Shown when a user opens a .sb3 file, clicks "New Project",
- * or when the compiler is actively parsing/compiling.
+ * Shown when a project is compiled (opening a .sb3, "New Project", the stage preview, Run).
  *
- * Uses a non-intrusive overlay with cycling status text and a
- * smooth purple progress bar. When status is "complete" or "error"
- * the animation stops and the final state is held until the parent
- * dismisses the loader (auto after 2s, or on tap). The whole overlay
- * fades out rather than snapping away.
+ * Shows the real phase the compiler reports — queued while the debounce runs, compiling while the
+ * worker builds — over a purple progress bar. When status is "complete" or "error" the animation
+ * stops and the final state is held until the parent dismisses the loader (auto after 2s, or on tap).
+ * The whole overlay fades out rather than snapping away.
  */
-export default function CompilerLoader({ visible, status = "parsing", onDismiss }: CompilerLoaderProps) {
-  const [currentStatus, setCurrentStatus] = useState(status)
+export default function CompilerLoader({ visible, status = "idle", onDismiss }: CompilerLoaderProps) {
   const [progress, setProgress] = useState(0)
-  const [isAnimating, setIsAnimating] = useState(true)
   const [mounted, setMounted] = useState(visible)
 
   // Keep the overlay in the DOM long enough to fade out after `visible` flips off.
@@ -51,45 +47,22 @@ export default function CompilerLoader({ visible, status = "parsing", onDismiss 
     return () => clearTimeout(t)
   }, [visible])
 
-  // Stop the cycling animation once a terminal state is reached.
-  useEffect(() => {
-    setIsAnimating(status !== "complete" && status !== "error")
-  }, [status])
+  const terminal = status === "complete" || status === "error"
 
-  // Cycle through statuses while visible and still animating.
+  // Indeterminate progress: loops while a compile is queued or running.
   useEffect(() => {
-    if (!visible || !isAnimating) return
-
-    let index = 0
+    if (!visible || terminal) return
     setProgress(0)
-    setCurrentStatus(CYCLING_STATUSES[0])
-
-    const statusInterval = setInterval(() => {
-      index = (index + 1) % CYCLING_STATUSES.length
-      setCurrentStatus(CYCLING_STATUSES[index])
-    }, 800)
-
-    const progressInterval = setInterval(() => {
-      setProgress((p) => (p >= 100 ? 0 : p + 12.5))
-    }, 200)
-
-    return () => {
-      clearInterval(statusInterval)
-      clearInterval(progressInterval)
-    }
-  }, [visible, isAnimating])
-
-  // Reflect the parent's status prop on terminal states.
-  useEffect(() => {
-    if (status && status !== "idle") setCurrentStatus(status)
-  }, [status])
+    const id = setInterval(() => setProgress(p => (p >= 100 ? 0 : p + 12.5)), 200)
+    return () => clearInterval(id)
+  }, [visible, terminal, status])
 
   if (!mounted) return null
 
-  const label = STATUS_LABELS[currentStatus]
-  const isError = currentStatus === "error"
-  const isComplete = currentStatus === "complete"
-  const barWidth = isAnimating ? `${progress}%` : isComplete ? "100%" : "0%"
+  const isError = status === "error"
+  const isComplete = status === "complete"
+  const label = STATUS_LABELS[status]
+  const barWidth = isComplete ? "100%" : isError ? "0%" : terminal ? "0%" : `${progress}%`
 
   return (
     <div
@@ -122,7 +95,7 @@ export default function CompilerLoader({ visible, status = "parsing", onDismiss 
               isError
                 ? "bg-red-500"
                 : "bg-gradient-to-r from-violet-600 to-violet-400"
-            } ${isAnimating ? "animate-pulse" : ""}`}
+            } ${terminal ? "" : "animate-pulse"}`}
             style={{ width: barWidth }}
           />
         </div>
