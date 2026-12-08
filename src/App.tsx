@@ -206,6 +206,24 @@ export default function App() {
     return out
   }, [monitors, project.targets])
 
+  // Dismiss the compiler loader (tap or after a short hold on complete/error)
+  const loaderTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const dismissLoader = () => {
+    if (loaderTimer.current) {
+      clearTimeout(loaderTimer.current)
+      loaderTimer.current = null
+    }
+    setCompiling(false)
+  }
+  // Show the final state (complete/error) briefly, then fade the loader out.
+  const scheduleDismiss = () => {
+    if (loaderTimer.current) clearTimeout(loaderTimer.current)
+    loaderTimer.current = setTimeout(() => {
+      loaderTimer.current = null
+      setCompiling(false)
+    }, 2000)
+  }
+
   // ---- running
   const run = async () => {
     setCompilerStatus("parsing")
@@ -216,15 +234,14 @@ export default function App() {
     if (!r.ok) {
       setCompilerStatus("error")
       player.current?.error(r.error)
-      // Auto-dismiss error after 2 seconds
-      const errorTimer = setTimeout(() => setCompilerStatus("complete"), 2000)
+      scheduleDismiss()
       return
     }
     player.current?.event(`Run: compiled in ${Math.round(performance.now() - t0)} ms (${r.buffer.byteLength} bytes), loading the stage`)
     setCompilerStatus("vm-init")
     player.current?.run(r.buffer)
-    setCompiling(false)
     setCompilerStatus("complete")
+    scheduleDismiss()
   }
   /** Show sprites on the stage without running (tolerates code that doesn't parse yet). */
   const showStage = async () => {
@@ -232,8 +249,8 @@ export default function App() {
     setCompiling(true)
     const r = await buildSb3(projectRef.current, { preview: true })
     if (r.ok) player.current?.load(r.buffer)
-    setCompiling(false)
     setCompilerStatus("complete")
+    scheduleDismiss()
   }
   const download = async () => {
     const r = await buildSb3(projectRef.current)
@@ -538,9 +555,9 @@ export default function App() {
         paddingLeft: "var(--safe-left)",
       }}
     >
-    <BootLoader visible={booting} />
+    <BootLoader visible={booting} onDismiss={() => setBooting(false)} />
       <Toolbar dark={dark} onToggleDark={() => setDark(d => !d)} onOpen={openProject} onDownload={download} onExample={example} projectName={projectName} canUndo={canUndo} canRedo={canRedo} onUndo={() => step("undo")} onRedo={() => step("redo")} onNew={newProject} onBackpack={() => setBackpackOpen(o => !o)} onProjects={() => setProjectsOpen(true)} onAssets={() => { setAssetLibraryFilter(undefined); setAssetLibraryOpen(true) }} />
-      <CompilerLoader visible={compiling} status={compilerStatus} />
+      <CompilerLoader visible={compiling} status={compilerStatus} onDismiss={dismissLoader} />
       {backpackOpen && (
         <BackpackPanel
           target={target}

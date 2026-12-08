@@ -3,6 +3,8 @@ import { useEffect, useState } from "react"
 interface BootLoaderProps {
   /** Whether the boot loader should be visible. */
   visible: boolean
+  /** Called when the user taps to dismiss the loader. */
+  onDismiss?: () => void
 }
 
 /**
@@ -10,7 +12,7 @@ interface BootLoaderProps {
  * initial project/autosave loads. Full-screen, theme-aware overlay with
  * a pulsing "Tosh3" logo and animated status text.
  */
-export default function BootLoader({ visible }: BootLoaderProps) {
+export default function BootLoader({ visible, onDismiss }: BootLoaderProps) {
   const [displayedText, setDisplayedText] = useState("")
 
   const fullText = "Initializing IDE..."
@@ -36,7 +38,8 @@ export default function BootLoader({ visible }: BootLoaderProps) {
       role="status"
       aria-live="polite"
       aria-label="Loading Tosh3"
-      className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white transition-colors duration-300 dark:bg-[#162036]"
+      onClick={onDismiss}
+      className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-white transition-colors duration-300 dark:bg-[#162036] cursor-pointer"
     >
       {/* Logo */}
       <div className="relative mb-8 animate-pulse">
