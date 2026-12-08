@@ -79,7 +79,7 @@ env:
 
 jobs:
   apk:
-    name: Build experimental APK (multi-ABI: arm64, armv7, x86, x86_64)
+    name: "Build experimental APK (multi-ABI: arm64, armv7, x86, x86_64)"
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -243,7 +243,7 @@ jobs:
                 # The "Check release signing secrets" step already rejects a tag
                 # without the keystore; keep the guard so a throwaway-signed APK
                 # can never reach the release page.
-                echo "::error::ANDROID_KEYSTORE_B64 is not set, so the release APK cannot be signed with the stable upload keystore. Add the four Android signing secrets (src-tauri/README.md, 'Release signing') and re-run."
+                echo "::error::ANDROID_KEYSTORE_B64 is not set, so the release APK cannot be signed with the stable upload keystore. Add the four Android signing secrets (src-tauri/README.md, 'Release signing'), then re-run."
                 exit 1
                 ;;
               *)
@@ -355,7 +355,7 @@ jobs:
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS --dir "$sums" --clobber
           cp dist-apk/tosh3-android.apk "$sums/tosh3-android.apk"
           ( cd "$sums" && sha256sum tosh3-android.apk >> SHA256SUMS && cat SHA256SUMS )
-          gh release upload "$tag" "$sums/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
+          gh release upload "$sums/SHA256SUMS" --clobber --repo "$GITHUB_REPOSITORY"
           rm -rf "$sums"
 
           # release.yml publishes a checksum table with a pending APK row; fill it
