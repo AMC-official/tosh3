@@ -60,6 +60,11 @@ on:
       - "src-tauri/**"
       - ".github/workflows/android.yml"
   workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Reason for manual run'
+        required: false
+        default: 'manual'
 
 permissions:
   # write is needed to attach the APK to the release on a tag push.
