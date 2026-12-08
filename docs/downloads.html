@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1e1b29">
-<meta name="description" content="Download Tosh3: Linux AppImages and the experimental Android APK.">
+<meta name="description" content="Download Tosh3: Windows exe, Linux AppImages, multi-ABI Android APK and source zips.">
 <link rel="icon" href="tosh3-logo.svg" type="image/svg+xml">
 <title>Tosh3 — Downloads</title>
 <style>
   :root { --bg:#1e1b29; --panel:#2a2638; --accent:#7c3aed; --accent2:#a78bfa; --text:#f8fafc; --muted:#94a3b8; --border:#3f3a50; }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
-  body { margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+  body { margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.5; overflow-x: hidden; }
   a { color: var(--accent2); text-decoration:none; }
   a:hover { text-decoration:underline; }
   .container { max-width: 900px; margin:0 auto; padding:0 1.25rem; }
@@ -19,31 +19,94 @@
   .nav { display:flex; align-items:center; justify-content:space-between; }
   .logo { font-weight:800; font-size:1.25rem; color:var(--text); display:inline-flex; align-items:center; gap:0.1rem; }
   .logo span { color: var(--accent2); }
-  nav a { margin-left:1.25rem; color:var(--muted); font-size:0.95rem; }
+  .logo img { height: 1.4rem; width: auto; }
+  nav a { margin-left:1.25rem; color:var(--muted); font-size:0.95rem; position: relative; }
+  nav a::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: -0.3rem; height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transform: scaleX(0); transform-origin: left; transition: transform 200ms ease;
+  }
   nav a:hover { color:var(--text); }
-  section { padding:2.5rem 0; }
+  nav a:hover::after { transform: scaleX(1); }
+
+  .hero { padding: 3.5rem 0 2.5rem; text-align: center; position: relative; }
+  .hero::before {
+    content: ""; position: absolute; inset: -6rem 10% auto; height: 22rem; z-index: -1;
+    background: radial-gradient(closest-side, rgba(124,58,237,0.35), transparent 70%);
+    filter: blur(10px); animation: breathe 9s ease-in-out infinite;
+  }
+  @keyframes breathe {
+    0%, 100% { opacity: 0.55; transform: scale(0.95); }
+    50% { opacity: 1; transform: scale(1.08); }
+  }
+  .badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background: #3b3350;
+    color: var(--accent2);
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    border: 1px solid #4c4266;
+  }
   h1 { font-size: clamp(1.8rem,4vw,2.6rem); margin:0 0 0.5rem; }
   h2 { font-size:1.5rem; margin:0 0 1rem; }
   h3 { margin:0 0 0.5rem; }
+  .hero p { color:var(--muted); max-width: 640px; margin: 0 auto 1.5rem; font-size: 1.05rem; }
   .muted { color: var(--muted); }
-  .card { background:linear-gradient(180deg,var(--panel),#262234); border:1px solid var(--border); border-radius:0.75rem; padding:1.25rem; margin-bottom:1rem; }
+  section { padding:2.5rem 0; }
+  .card {
+    background:linear-gradient(180deg,var(--panel),#262234);
+    border:1px solid var(--border);
+    border-radius:0.75rem;
+    padding:1.25rem;
+    margin-bottom:1rem;
+    transition: transform 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  }
+  .card:hover { transform: translateY(-4px); border-color: #5b4b83; box-shadow: 0 16px 32px rgba(0,0,0,0.35); }
   .downloads { display:flex; flex-wrap:wrap; gap:0.75rem; margin:1rem 0; }
-  .btn { display:inline-block; padding:0.7rem 1.4rem; border-radius:0.5rem; font-weight:600; border:1px solid var(--border); transition:transform 160ms ease,background 160ms ease; }
+  .btn {
+    display:inline-block; padding:0.7rem 1.4rem; border-radius:0.5rem; font-weight:600; border:1px solid var(--border);
+    transition: transform 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
   .btn:hover { text-decoration:none; transform:translateY(-2px); }
+  .btn:active { transform: translateY(0); }
   .btn-primary { background:var(--accent); color:#fff; border-color:var(--accent); }
-  .btn-primary:hover { background:#6d28d9; }
+  .btn-primary:hover { background:#6d28d9; box-shadow: 0 10px 24px rgba(124,58,237,0.35); }
   .btn-secondary { background:var(--panel); color:var(--text); }
   .btn-secondary:hover { background:#35304a; border-color:var(--accent2); }
   code { background:#191622; border:1px solid var(--border); border-radius:0.3rem; padding:0.05rem 0.35rem; font-size:0.9em; }
   ul.hashes { list-style:none; padding:0; margin:0.5rem 0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:0.8rem; overflow-wrap:anywhere; }
   ul.hashes li { margin:0.4rem 0; }
   footer { border-top:1px solid var(--border); padding:2rem 0; text-align:center; color:var(--muted); font-size:0.9rem; }
+
+  /* ---- motion ---- */
+  .rise { animation: rise 620ms cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  .float { animation: float 6s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+  .js .reveal { opacity: 0; transform: translateY(18px); transition: opacity 600ms ease, transform 600ms ease; transition-delay: calc(var(--i, 0) * 70ms); }
+  .js .reveal.in { opacity: 1; transform: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .rise, .float, .hero::before { animation: none; }
+    .js .reveal { opacity: 1; transform: none; transition: none; }
+    .btn, .card { transition: none; }
+  }
+  @media (max-width: 640px) {
+    .nav { flex-direction: column; align-items: flex-start; gap: 0.35rem; }
+    nav { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+    nav a { margin-left: 0; font-size: 0.85rem; }
+  }
 </style>
 </head>
 <body>
 <header>
   <div class="container nav">
-    <div class="logo">tosh<span>3</span></div>
+    <div class="logo float">tosh<span>3</span></div>
     <nav>
       <a href="index.html">Home</a>
       <a href="https://amc-official.github.io/tosh3/" target="_blank" rel="noopener">Try it</a>
@@ -52,29 +115,49 @@
   </div>
 </header>
 <main>
-  <div class="container" style="padding-top:2.5rem;">
-    <h1>Downloads</h1>
-    <p class="muted"><strong>v0.8.1b-r1</strong> — the current alpha. The web app runs in your browser; these downloads are for
-      offline use and the experimental mobile/desktop shells.</p>
+  <div class="container hero">
+    <div class="badge rise">v0.9.0b-r1 · Open Source</div>
+    <h1 class="rise" style="--i:1">Downloads</h1>
+    <p class="rise" style="--i:2">The web app runs in your browser; these downloads are for offline use, the desktop shells and the experimental Android build.</p>
+  </div>
+
+  <div class="container">
 
     <section>
-      <h2>Android (experimental)</h2>
-      <div class="card">
-        <h3>tosh3-android.apk</h3>
-        <p class="muted">arm64, minSdk 24. Built by CI and signed on a version tag. Experimental target — the web app
-          and desktop shells stay the supported ones.</p>
+      <h2 class="reveal"><img src="windows.svg" alt="" style="height:1.4rem;width:auto;vertical-align:middle;margin-right:0.5rem;">Windows (x86_64)</h2>
+      <div class="card reveal">
+        <h3>tosh3.exe</h3>
+        <p class="muted">Standalone Windows executable. No install needed — just run it.</p>
         <div class="downloads">
-          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.8.1b-r1/tosh3-android.apk">tosh3-android.apk (11,606,604 bytes)</a>
-          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.8.1b-r1">Release page</a>
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/tosh3.exe">tosh3.exe (9,083,392 bytes)</a>
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r1">Release page</a>
         </div>
         <details style="margin-top:0.5rem; color:var(--muted); font-size:0.85rem;">
           <summary style="cursor:pointer;">Verify (SHA-256)</summary>
           <ul class="hashes">
-            <li><strong>tosh3-android.apk</strong><br>33b663bf580810d603b9fc5e90627116447a2f45ce27005359a4aea0c68de38e</li>
+            <li><strong>tosh3.exe</strong><br>501798380055baa05e8ddd91a9c8c5f3809ff8146bc60d5fa51fffbeb4feb508</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="reveal"><img src="android.svg" alt="" style="height:1.4rem;width:auto;vertical-align:middle;margin-right:0.5rem;">Android (experimental)</h2>
+      <div class="card reveal">
+        <h3>tosh3-android.apk</h3>
+        <p class="muted">Multi-ABI: arm64, armv7, x86, x86_64. minSdk 24. Built by CI and signed on the version tag. Experimental target — the web app and desktop shells stay the supported ones.</p>
+        <div class="downloads">
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/tosh3-android.apk">tosh3-android.apk (40,999,718 bytes)</a>
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r1">Release page</a>
+        </div>
+        <details style="margin-top:0.5rem; color:var(--muted); font-size:0.85rem;">
+          <summary style="cursor:pointer;">Verify (SHA-256)</summary>
+          <ul class="hashes">
+            <li><strong>tosh3-android.apk</strong><br>7e3ff0289910bf10e44511b12a154939fbb319f6ae32552b0b5fcd79d8f1ec0e</li>
           </ul>
           <p style="margin:0.4rem 0 0; font-size:0.8rem;">Compare with <code>sha256sum tosh3-android.apk</code> (Linux),
             <code>shasum -a 256</code> (macOS) or <code>Get-FileHash</code> (Windows). See
-            <a href="https://github.com/AMC-official/tosh3/releases/download/v0.8.1b-r1/SHA256SUMS">SHA256SUMS</a> for all files.</p>
+            <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/SHA256SUMS">SHA256SUMS</a> for all files.</p>
         </details>
         <p class="muted" style="font-size:0.85rem; margin-top:0.75rem;">
           Install with <code>adb install tosh3-android.apk</code>, or allow installs from your file manager.
@@ -84,37 +167,70 @@
     </section>
 
     <section>
-      <h2>Linux (AppImage)</h2>
-      <div class="card">
+      <h2 class="reveal"><img src="linux.svg" alt="" style="height:1.4rem;width:auto;vertical-align:middle;margin-right:0.5rem;">Linux (AppImage)</h2>
+      <div class="card reveal">
         <h3>amd64 (x86_64)</h3>
         <p class="muted">Built natively on Ubuntu 22.04. Run with <code>chmod +x</code> then execute.</p>
         <div class="downloads">
-          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.8.1b-r1/Tosh3_0.8.0_amd64.AppImage">Tosh3_0.8.0_amd64.AppImage (85,957,112 bytes)</a>
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/Tosh3_0.9.0_amd64.AppImage">Tosh3_0.9.0_amd64.AppImage (85,993,976 bytes)</a>
         </div>
         <ul class="hashes">
-          <li><strong>Tosh3_0.8.0_amd64.AppImage</strong><br>951ccc0e4a2f5c0afa7547d38cd35a767570f6f878f761c3cf5e95dc2c287fe5</li>
+          <li><strong>Tosh3_0.9.0_amd64.AppImage</strong><br>200844a295a91e93e7c8c8a368b3981408a9f0a1bd14478a68b64ab386d5d4a1</li>
         </ul>
       </div>
-      <div class="card">
+      <div class="card reveal">
         <h3>arm64 (aarch64)</h3>
         <p class="muted">Built on GitHub's ARM runner. Run with <code>chmod +x</code> then execute.</p>
         <div class="downloads">
-          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.8.1b-r1/Tosh3_0.8.0_aarch64.AppImage">Tosh3_0.8.0_aarch64.AppImage (84,044,296 bytes)</a>
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/Tosh3_0.9.0_aarch64.AppImage">Tosh3_0.9.0_aarch64.AppImage (84,093,448 bytes)</a>
         </div>
         <ul class="hashes">
-          <li><strong>Tosh3_0.8.0_aarch64.AppImage</strong><br>1e06c0787faefa285cdb62d56e7f507cfab6748065a42b933273a0fc3234e512</li>
+          <li><strong>Tosh3_0.9.0_aarch64.AppImage</strong><br>7510e4f3f06cec954c9bcaca45a68a6c68beb2045adfa140441adce80aa76ed7</li>
         </ul>
       </div>
       <p class="muted" style="font-size:0.85rem;">
-        All files are also listed in <a href="https://github.com/AMC-official/tosh3/releases/download/v0.8.1b-r1/SHA256SUMS">SHA256SUMS</a>.
+        All files are also listed in <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/SHA256SUMS">SHA256SUMS</a>.
         Verify with <code>sha256sum -c SHA256SUMS</code>.
       </p>
+    </section>
+
+    <section>
+      <h2 class="reveal">Source (zip)</h2>
+      <div class="card reveal">
+        <h3>tosh3-v0.9.0b-r1.zip</h3>
+        <p class="muted">Source archive of the tagged release.</p>
+        <div class="downloads">
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/tosh3-v0.9.0b-r1.zip">tosh3-v0.9.0b-r1.zip (6,450,582 bytes)</a>
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/tosh3-v0.9.0b-r1-full.zip">tosh3-v0.9.0b-r1-full.zip (12,787,807 bytes)</a>
+        </div>
+        <ul class="hashes">
+          <li><strong>tosh3-v0.9.0b-r1.zip</strong><br>147b97d832db3ad7fc2cae455248adb094b04361a6e05bf859e1dc6e9efd4161</li>
+          <li><strong>tosh3-v0.9.0b-r1-full.zip</strong><br>fc05f0644354c7dae9fad6c4da998f828efe0650e96061dd710d38f078350b3e</li>
+        </ul>
+      </div>
     </section>
 
   </div>
 </main>
 <footer>
-  <div class="container">Tosh3 · AGPL-3.0 · <a href="https://github.com/AMC-official/tosh3">GitHub</a></div>
+  <div class="container">Tosh3 · AGPL-3.0 · <a href="https://github.com/AMC-official/tosh3">GitHub</a> · <a href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r1">Release page</a></div>
 </footer>
+
+<script>
+  document.documentElement.classList.add("js")
+  const items = document.querySelectorAll(".reveal")
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue
+        e.target.classList.add("in")
+        io.unobserve(e.target)
+      }
+    }, { rootMargin: "0px 0px -10% 0px" })
+    items.forEach(el => io.observe(el))
+  } else {
+    items.forEach(el => el.classList.add("in"))
+  }
+</script>
 </body>
 </html>
