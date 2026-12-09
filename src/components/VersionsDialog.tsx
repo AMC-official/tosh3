@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { Project } from "../project/model"
 import { addVersion, listVersions, removeVersion, type Version } from "../project/storage"
 import { projectToText, diffLines, hunks, diffStats } from "../project/diff"
@@ -24,6 +24,8 @@ export default function VersionsDialog({ current, currentName, onRestore, onClos
   const [compareA, setCompareA] = useState<string>("current")
   const [compareB, setCompareB] = useState<string>("")
   const [showDiff, setShowDiff] = useState(false)
+  const [diffData, setDiffData] = useState<{ lines: any[]; stats: { added: number; removed: number } } | null>(null)
+  const [computing, setComputing] = useState(false)
 
   const refresh = useCallback(() => {
     listVersions().then(v => { setVersions(v); setError("") }).catch(() => { setVersions([]); setError("Version history is unavailable in this browser.") })
@@ -60,21 +62,33 @@ export default function VersionsDialog({ current, currentName, onRestore, onClos
     removeVersion(id).then(refresh).catch(() => {})
   }
 
-  // Build the diff text for the two chosen snapshots.
-  const diffData = useMemo(() => {
-    if (!showDiff) return null
-    const textOf = (key: string) => {
-      if (key === "current") return projectToText(current)
-      const v = versions.find(x => x.id === key)
-      return v ? projectToText(v.project) : ""
-    }
-    const oldText = textOf(compareA)
-    const newText = textOf(compareB || (versions[0]?.id ?? "current"))
-    const lines = diffLines(oldText, newText)
-    return { lines, stats: diffStats(lines) }
-  }, [showDiff, compareA, compareB, versions, current])
-
   const diffLinesRender = useMemo(() => (diffData ? hunks(diffData.lines, 2) : []), [diffData])
+
+  // Build the diff via the compiler worker (off the main thread).
+  useEffect(() => {
+    if (!showDiff) { setDiffData(null); return }
+    const resolveProject = (key: string): Project | null => {
+      if (key === "current") return current
+      const v = versions.find(x => x.id === key)
+      return v ? v.project : null
+    }
+    const oldProject = resolveProject(compareA)
+    const bKey = compareB || (versions[0]?.id ?? "current")
+    const newProject = resolveProject(bKey)
+    setComputing(true)
+    const w = new Worker(new URL("../compiler/compiler.worker.ts", import.meta.url), { type: "module" })
+    const id = Date.now()
+    w.onmessage = (e: MessageEvent) => {
+      if (e.data?.type === "diffResult" && e.data.id === id) {
+        const lines = e.data.lines ?? []
+        setDiffData({ lines, stats: diffStats(lines) })
+        setComputing(false)
+        w.terminate()
+      }
+    }
+    w.postMessage({ type: "diff", id, oldProject, newProject })
+    return () => { w.terminate(); setComputing(false) }
+  }, [showDiff, compareA, compareB, versions, current])
 
   return (
     <div
@@ -155,7 +169,10 @@ export default function VersionsDialog({ current, currentName, onRestore, onClos
               </select>
             </div>
           )}
-          {showDiff && diffData && (
+          {showDiff && computing && (
+            <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-2 text-xs text-neutral-500">Computing diff…</div>
+          )}
+          {showDiff && !computing && diffData && (
             <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-2">
               <div className="mb-1 text-[11px] text-neutral-500">
                 +{diffData.stats.added} / −{diffData.stats.removed} lines

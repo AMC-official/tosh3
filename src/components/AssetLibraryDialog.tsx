@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import ADPCMSoundDecoder from "scratch-audio/src/ADPCMSoundDecoder"
 import type { AssetEntry, AssetKind } from "../project/assetLibrary"
-import { loadLibrary, kindCategory, ASSET_CATEGORIES } from "../project/assetLibrary"
+import { loadLibrary, kindCategory, ASSET_CATEGORIES, allAssetUrls } from "../project/assetLibrary"
+import { assetCacheStats, cachedFetch, downloadAssets, setOfflineAssets } from "../project/assetCache"
+import type { AssetCacheStats } from "../project/assetCache"
 import { Icon } from "./Icons"
 
 interface Props {
@@ -19,6 +21,11 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
   const [category, setCategory] = useState("All")
   const [adding, setAdding] = useState<string | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
+  const [stats, setStats] = useState<AssetCacheStats | null>(null)
+  const [downloading, setDownloading] = useState(false)
+  const [progress, setProgress] = useState({ done: 0, total: 0 })
+  const [downloadError, setDownloadError] = useState<string | null>(null)
+  const [hideDownload, setHideDownload] = useState(false)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const sourceRef = useRef<AudioBufferSourceNode | null>(null)
   const buffersRef = useRef<Map<string, AudioBuffer>>(new Map())
@@ -46,7 +53,7 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
     const url = entry.previewUrl
     if (!url) return null
     const ctx = getCtx()
-    const res = await fetch(url)
+    const res = await cachedFetch(url)
     if (!res.ok) return null
     const raw = await res.arrayBuffer()
     let buf: AudioBuffer
@@ -59,6 +66,12 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
     buffersRef.current.set(entry.id, buf)
     return buf
   }
+
+  useEffect(() => {
+    let cancelled = false
+    assetCacheStats().then(s => { if (!cancelled) setStats(s) })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -89,6 +102,29 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
     }
     return true
   })
+
+  const handleDownloadAll = async () => {
+    if (downloading) return
+    setDownloading(true)
+    setDownloadError(null)
+    setProgress({ done: 0, total: 0 })
+    try {
+      setOfflineAssets(true)
+      const urls = await allAssetUrls()
+      setProgress({ done: 0, total: urls.length })
+      const result = await downloadAssets(urls, (done, total) => setProgress({ done, total }))
+      setStats(await assetCacheStats())
+      if (result.failed > 0) setDownloadError(`${result.failed} assets could not be saved. Try again.`)
+      else setHideDownload(true)
+    } catch (e: any) {
+      setDownloadError(e?.message ?? String(e))
+    } finally {
+      setDownloading(false)
+    }
+  }
+
+  const showDownload = !hideDownload && stats !== null && stats.count === 0 && navigator.onLine
+  const mb = (n: number) => (n / (1024 * 1024)).toFixed(1)
 
   const handleAdd = async (entry: AssetEntry) => {
     if (adding) return
@@ -128,6 +164,37 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
             <Icon name="close" className="h-5 w-5" />
           </button>
         </div>
+        {showDownload && (
+          <div className="flex flex-col gap-2 border-b border-violet-200 bg-violet-50 px-4 py-2 text-xs text-violet-800">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="flex-1">
+                No assets are saved on this device. Download the whole library (about 80 MB) to use it offline.
+              </span>
+              <button
+                onClick={handleDownloadAll}
+                disabled={downloading}
+                className="rounded bg-violet-600 px-2 py-1 font-medium text-white hover:bg-violet-700 disabled:opacity-60"
+              >
+                {downloading
+                  ? progress.total > 0
+                    ? `Downloading ${progress.done}/${progress.total}…`
+                    : "Preparing…"
+                  : "Download all"}
+              </button>
+              <button
+                onClick={() => { setOfflineAssets(false); setHideDownload(true) }}
+                disabled={downloading}
+                className="rounded bg-white px-2 py-1 font-medium text-violet-700 hover:bg-violet-100 disabled:opacity-60"
+              >Not now</button>
+            </div>
+            {downloading && progress.total > 0 && (
+              <div className="h-1 w-full overflow-hidden rounded bg-violet-200">
+                <div className="h-full bg-violet-600 transition-all" style={{ width: `${Math.round((progress.done / progress.total) * 100)}%` }} />
+              </div>
+            )}
+            {downloadError && <div className="text-red-600">{downloadError}</div>}
+          </div>
+        )}
         <div className="flex flex-col gap-2 border-b border-neutral-100 px-4 py-3 sm:flex-row sm:items-center">
           <input
             autoFocus
@@ -196,7 +263,9 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
           )}
         </div>
         <div className="border-t border-neutral-100 px-4 py-2 text-xs text-neutral-400">
-          {loading ? "Fetching from Scratch's CDN…" : `${filtered.length} of ${entries.length} assets shown · Official Scratch assets (Creative Commons)`}
+          {loading
+            ? "Fetching from Scratch's CDN…"
+            : `${filtered.length} of ${entries.length} assets shown · ${stats && stats.count > 0 ? `${stats.count} saved offline (${mb(stats.bytes)} MB) · ` : ""}Official Scratch assets (Creative Commons)`}
         </div>
       </div>
     </div>

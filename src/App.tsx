@@ -26,6 +26,7 @@ import { addRecent, clearAutosave, listRecent, loadAutosave, removeRecent, saveA
 import { useHistory } from "./project/history"
 import { addToBackpack, setBackpackZoneDrop, type BackpackItem, type BackpackPlace } from "./project/backpack"
 import type { Watcher } from "./sandbox/protocol"
+import { VENDOR_BOOT_ORDER } from "./sandbox/vendorOrder"
 
 const MOD = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+"
 
@@ -58,6 +59,7 @@ export default function App() {
   // "g:name" is a global, "l:targetId:name" a sprite's own.
   const [monitors, setMonitors] = useState<string[]>([])
   const [stageFs, setStageFs] = useState(false) // the stage is fullscreen, so the phone sheet must sit above the bottom bar
+  const [stageSmall, setStageSmall] = useState(false) // PC: the stage column is in its compact width
   const [rev, setRev] = useState(0) // bumped when code is changed from outside the editor
   const [dark, setDark] = useState(() => {
     try { const v = localStorage.getItem("tosh3-theme"); if (v) return v === "dark" } catch { /* storage blocked */ }
@@ -74,10 +76,19 @@ export default function App() {
   }, [])
 
   // Track the visual viewport so the layout shrinks above the on-screen keyboard on phones
-  // (100dvh does not account for the keyboard in iOS Safari).
+  // (100dvh does not account for the keyboard in iOS Safari). `--kb-h` is the part of the
+  // layout viewport the keyboard covers; the CSS uses it to drop the phone nav bar's reserved
+  // space while typing, so the editor reaches the keyboard instead of leaving a dead strip.
   useEffect(() => {
     const vv = window.visualViewport
-    const apply = () => document.documentElement.style.setProperty("--app-h", `${Math.round(vv?.height ?? window.innerHeight)}px`)
+    const root = document.documentElement
+    const apply = () => {
+      const h = Math.round(vv?.height ?? window.innerHeight)
+      const kb = Math.max(0, Math.round(window.innerHeight - h))
+      root.style.setProperty("--app-h", `${h}px`)
+      root.style.setProperty("--kb-h", `${kb}px`)
+      root.classList.toggle("kb-open", kb > 0)
+    }
     apply()
     vv?.addEventListener("resize", apply)
     window.addEventListener("resize", apply)
@@ -125,7 +136,7 @@ export default function App() {
   useEffect(() => {
     if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current)
     autosaveTimer.current = window.setTimeout(() => {
-      saveAutosave(project).catch(() => { /* storage blocked */ })
+      saveAutosave(project).then(r => { if (!r.ok && r.quota) player.current?.warn("Storage quota exceeded; autosave skipped.") }).catch(() => { /* storage blocked */ })
     }, 1500)
     return () => { if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current) }
   }, [project])
@@ -135,7 +146,7 @@ export default function App() {
   useEffect(() => {
     const flush = () => {
       if (autosaveTimer.current) { window.clearTimeout(autosaveTimer.current); autosaveTimer.current = null }
-      saveAutosave(projectRef.current).catch(() => { /* storage blocked */ })
+      saveAutosave(projectRef.current).then(r => { if (!r.ok && r.quota) player.current?.warn("Storage quota exceeded; autosave skipped.") }).catch(() => { /* storage blocked */ })
     }
     const onVis = () => { if (document.visibilityState === "hidden") flush() }
     window.addEventListener("pagehide", flush)
@@ -297,7 +308,7 @@ export default function App() {
     a.href = URL.createObjectURL(new Blob([r.buffer], { type: "application/x.scratch.sb3" }))
     a.download = "project.sb3"
     a.click()
-    URL.revokeObjectURL(a.href)
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
     player.current?.event(`Saved project.sb3 (${r.buffer.byteLength} bytes)`)
   }
 
@@ -317,12 +328,12 @@ export default function App() {
         if (!res.ok) throw new Error(`Could not load ${p} (${res.status})`)
         return res.text()
       }
-      const [vm, render, storage, svg] = await Promise.all([
-        fetchText("vendor/scratch-vm.js"),
-        fetchText("vendor/scratch-render.js"),
-        fetchText("vendor/scratch-storage.js"),
-        fetchText("vendor/scratch-svg-renderer.js"),
-      ])
+      const fetched = await Promise.all(VENDOR_BOOT_ORDER.map(p => fetchText(p)))
+      const bundleByPath = Object.fromEntries(VENDOR_BOOT_ORDER.map((p, i) => [p, fetched[i]]))
+      const storage = bundleByPath["vendor/scratch-storage.js"]
+      const svg = bundleByPath["vendor/scratch-svg-renderer.js"]
+      const vm = bundleByPath["vendor/scratch-vm.js"]
+      const render = bundleByPath["vendor/scratch-render.js"]
       const sandboxMain = await fetchText("sandbox/sandbox-main.js")
       // base64-encode the sb3 buffer in chunks (btoa chokes on huge strings).
       const bytes = new Uint8Array(r.buffer)
@@ -338,7 +349,7 @@ export default function App() {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${projectName.replace(/[<>]/g, "")} — Tosh3 export</title>
+<title>${projectName.replace(/&/g, "&amp;").replace(/[<>]/g, "")} — Tosh3 export</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { display: grid; place-items: center; font-family: system-ui, sans-serif; }
@@ -351,10 +362,10 @@ export default function App() {
 <canvas id="stage" width="480" height="360"></canvas>
 <pre id="out"></pre>
 <div id="hint">Exported from Tosh3 — click the stage to enable sound.</div>
-<script>${safe(vm)}</script>
-<script>${safe(render)}</script>
 <script>${safe(storage)}</script>
 <script>${safe(svg)}</script>
+<script>${safe(vm)}</script>
+<script>${safe(render)}</script>
 <script>window.__TOSH_PROJECT = "${projectB64}";</script>
 <script>
 (function () {
@@ -390,7 +401,7 @@ export default function App() {
       a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }))
       a.download = (projectName || "project").replace(/[^\w.-]+/g, "_") + ".html"
       a.click()
-      URL.revokeObjectURL(a.href)
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000)
       player.current?.event(`Exported standalone HTML (${Math.round(html.length / 1024)} KB)`)
     } catch (e: any) {
       player.current?.error(`Could not export HTML: ${e?.message ?? e}`)
@@ -759,7 +770,7 @@ export default function App() {
             />
           </div>
         </aside>
-        <main className="flex min-w-0 flex-1 flex-col border-neutral-200 bg-surface pb-[calc(3.25rem+var(--safe-bottom))] lg:border-r lg:pb-0">
+        <main className="flex min-w-0 flex-1 flex-col border-neutral-200 bg-surface pb-[var(--bottom-space)] lg:border-r lg:pb-0">
           <div className="flex overflow-x-auto border-b border-neutral-200">
             {tabBtn("code", `Code — ${target.name}`, "code")}
             {tabBtn("costumes", target.isStage ? "Backdrops" : "Sprite editor", "brush")}
@@ -791,12 +802,12 @@ export default function App() {
         </main>
         <aside
           className={pane === "stage"
-            ? `fixed inset-x-0 bottom-0 top-[var(--safe-top)] ${stageFs ? "z-50" : "z-30"} flex flex-col overflow-auto overscroll-contain bg-neutral-50 lg:static lg:z-auto lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3`
-            : "hidden lg:block lg:w-[510px] lg:shrink-0 lg:overflow-auto lg:p-3"}
+            ? `fixed inset-x-0 bottom-0 top-[var(--safe-top)] ${stageFs ? "z-50" : "z-30"} flex flex-col overflow-auto overscroll-contain bg-neutral-50 lg:static lg:z-auto lg:block ${stageSmall ? "lg:w-[340px]" : "lg:w-[510px]"} lg:shrink-0 lg:overflow-auto lg:bg-transparent lg:p-3`
+            : `hidden lg:block ${stageSmall ? "lg:w-[340px]" : "lg:w-[510px]"} lg:shrink-0 lg:overflow-auto lg:p-3`}
         >
           {sheetBar("Stage & sprites")}
           <div className="p-3 pb-20 lg:p-0 lg:pb-0">
-            <Player ref={player} onReady={showStage} onRun={run} onFullscreen={setStageFs} watchers={watchers} middle={<SpriteInfo target={target} onPatch={patchTarget} onDelete={target.isStage ? undefined : () => deleteSprite(target.id)} />} />
+            <Player ref={player} onReady={showStage} onRun={run} onFullscreen={setStageFs} watchers={watchers} smallStage={stageSmall} onToggleSmallStage={() => setStageSmall(v => !v)} middle={<SpriteInfo target={target} onPatch={patchTarget} onDelete={target.isStage ? undefined : () => deleteSprite(target.id)} />} />
             <SpriteSelector
               targets={project.targets} selected={target.id}
               onSelect={pickSprite} onAdd={addSprite} onUpload={uploadSprite} onDelete={deleteSprite}

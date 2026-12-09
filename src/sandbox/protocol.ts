@@ -34,6 +34,7 @@ export interface Watcher {
 }
 
 export type ToSandbox =
+  | { type: "origin"; origin: string } // host announces its origin so the sandbox can target postMessage safely
   | { type: "boot"; scripts: { name: string; source: string }[] } // stage scripts the app fetched for the frame (see Player)
   | { type: "load"; buffer: ArrayBuffer; autostart?: boolean }
   | { type: "run" }   // vm.greenFlag()

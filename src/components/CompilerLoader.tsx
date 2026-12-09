@@ -70,7 +70,10 @@ export default function CompilerLoader({ visible, status = "idle", onDismiss }: 
       aria-live="polite"
       aria-label="Compiling project"
       onClick={onDismiss}
-      className={`fixed top-0 left-0 right-0 z-50 flex h-14 items-center bg-white/80 dark:bg-[#162036]/80 backdrop-blur-sm transition-opacity duration-300 pointer-events-auto cursor-pointer ${
+      // Sit at the bottom edge of the top safe area (below the status bar / cutout) instead of
+      // under it, so the status text and bar are never hidden by the system UI.
+      style={{ top: "var(--safe-top)" }}
+      className={`fixed left-0 right-0 z-50 flex h-14 items-center bg-white/80 dark:bg-[#162036]/80 backdrop-blur-sm transition-opacity duration-300 pointer-events-auto cursor-pointer ${
         visible ? "opacity-100" : "opacity-0"
       }`}
     >

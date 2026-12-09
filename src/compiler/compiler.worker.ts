@@ -8,7 +8,9 @@
  */
 import { checkSyntax, type SyntaxIssue } from "../lang/check"
 import { buildSb3, type BuildResult } from "./sb3"
+import { projectToText, diffLines } from "../project/diff"
 import type { CheckResponse, WorkerRequest, WorkerResponse } from "./CompilationManager"
+import type { Project } from "../project/model"
 
 const scope = self as unknown as {
   postMessage(message: unknown, transfer?: Transferable[]): void
@@ -37,6 +39,18 @@ scope.onmessage = async (event) => {
     }
     const check: CheckResponse = { type: "checkResult", id: msg.id, issues }
     scope.postMessage(check)
+    return
+  }
+
+  if (msg.type === "diff") {
+    try {
+      const oldText = projectToText(msg.oldProject as Project)
+      const newText = projectToText(msg.newProject as Project)
+      const lines = diffLines(oldText, newText)
+      scope.postMessage({ type: "diffResult", id: msg.id, lines })
+    } catch (e: any) {
+      scope.postMessage({ type: "diffResult", id: msg.id, lines: [] })
+    }
     return
   }
 

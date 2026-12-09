@@ -23,11 +23,12 @@ export type WorkerRequest =
   | { type: "compile"; id: number; project: Project; preview: boolean }
   /** The editor's live syntax check: same parser, off the main thread. */
   | { type: "check"; id: number; text: string; vars: string[]; lists: string[] }
+  | { type: "diff"; id: number; oldProject: Project | null; newProject: Project | null }
   | { type: "cancel"; id: number }
 
 export type CompileResponse = { type: "result"; id: number; result: BuildResult }
 export type CheckResponse = { type: "checkResult"; id: number; issues: SyntaxIssue[] }
-export type WorkerResponse = CompileResponse | CheckResponse
+export type WorkerResponse = CompileResponse | CheckResponse | { type: "diffResult"; id: number; lines: any[] }
 
 /** The part of a `Worker` this manager uses; tests pass a stub instead. */
 export interface WorkerLike {
@@ -44,16 +45,12 @@ const defaultWorker = (): WorkerLike =>
   // The manager only ever reads `event.data`, so a narrow event shape is enough.
   new Worker(new URL("./compiler.worker.ts", import.meta.url), { type: "module" }) as unknown as WorkerLike
 
-/**
- * Debounced, cancellable compilation on a worker thread.
- *
- * Every `compile()` call supersedes the one before it: the queued job is dropped, the running job is
- * sent a `cancel` message and its promise resolves as cancelled. Results carry the job id, so a reply
- * that arrives after a newer job started is discarded instead of overwriting the newer status.
- *
- * `check()` uses the same worker for the editor's live syntax check: it is cancellable too, but keeps
- * its own state, so typing never makes the loader report a build.
- */
+/** Default watchdog timeout (ms) before a hung worker is terminated. */
+const DEFAULT_WATCHDOG_MS = 8000
+
+/** Recoverable error reported when the worker is restarted by the watchdog. */
+const WATCHDOG_ERROR = "Compiler restarted (parse timed out)"
+
 export class CompilationManager {
   private worker: WorkerLike | null = null
   private nextId = 1
@@ -66,7 +63,19 @@ export class CompilationManager {
   private listeners = new Set<(state: CompileState) => void>()
   private state: CompileState = { status: "idle", result: null, error: null, isCompiling: false }
 
-  constructor(private createWorker: () => WorkerLike = defaultWorker) {}
+  /** Watchdog state for the currently posted job. */
+  private watchdogTimer: ReturnType<typeof setTimeout> | null = null
+  private watchdogJobId: number | null = null
+  private watchdogJobType: "compile" | "check" | null = null
+  private watchdogMs: number
+  /** Listeners notified when the worker is restarted (toast). */
+  private restartListeners = new Set<(message: string) => void>()
+
+  private createWorker: () => WorkerLike
+  constructor(createWorker: () => WorkerLike = defaultWorker, options: { watchdogMs?: number } = {}) {
+    this.createWorker = createWorker
+    this.watchdogMs = options.watchdogMs ?? DEFAULT_WATCHDOG_MS
+  }
 
   getState = (): CompileState => this.state
 
@@ -74,6 +83,12 @@ export class CompilationManager {
     this.listeners.add(listener)
     listener(this.state)
     return () => { this.listeners.delete(listener) }
+  }
+
+  /** Subscribe to "compiler restarted" events (e.g. to show a toast). */
+  onCompilerRestarted(listener: (message: string) => void): () => void {
+    this.restartListeners.add(listener)
+    return () => { this.restartListeners.delete(listener) }
   }
 
   /** Compile `project`; resolves with the build, or with `cancelled: true` when a newer call replaced it. */
@@ -117,6 +132,7 @@ export class CompilationManager {
     const done = new Promise<SyntaxIssue[] | null>(resolve => this.checkWaiters.set(id, resolve))
     this.activeCheck = id
     worker.postMessage({ type: "check", id, text, vars: scope.vars, lists: scope.lists } satisfies WorkerRequest)
+    this.armWatchdog(id, "check")
     return done
   }
 
@@ -128,6 +144,7 @@ export class CompilationManager {
     try { this.worker?.postMessage({ type: "cancel", id } satisfies WorkerRequest) } catch { /* worker is gone */ }
     this.checkWaiters.get(id)?.(null)
     this.checkWaiters.delete(id)
+    this.clearWatchdogIfMatches(id)
   }
 
   /** Drop the queued compile and ask the worker to stop the running one. */
@@ -144,9 +161,11 @@ export class CompilationManager {
     this.dropQueued()
     this.cancelActive()
     this.cancelCheck()
+    this.clearWatchdog()
     this.worker?.terminate()
     this.worker = null
     this.listeners.clear()
+    this.restartListeners.clear()
     this.active = null
   }
 
@@ -162,16 +181,32 @@ export class CompilationManager {
       return
     }
     worker.postMessage({ type: "compile", id, project, preview } satisfies WorkerRequest)
+    this.armWatchdog(id, "compile")
   }
 
   private ensureWorker(): WorkerLike {
     if (this.worker) return this.worker
     const worker = this.createWorker()
-    worker.onmessage = e => this.onMessage(e.data)
+    worker.onmessage = (e: { data: WorkerResponse }) => this.onMessage(e.data)
     worker.onerror = () => {
+      // P4: resolve check waiters, only error compile state when active !== null.
       this.worker?.terminate()
       this.worker = null
-      this.fail(this.active, "The compiler worker stopped unexpectedly")
+      // resolve and clear ALL checkWaiters with null
+      for (const [id, resolve] of this.checkWaiters) resolve(null)
+      this.checkWaiters.clear()
+      this.activeCheck = null
+      // only set compile-error state when this.active !== null
+      if (this.active !== null) {
+        const id = this.active
+        this.active = null
+        this.waiters.get(id)?.({ ok: false, error: "The compiler worker stopped unexpectedly" })
+        this.waiters.delete(id)
+        this.set({ status: "error", result: null, error: "The compiler worker stopped unexpectedly", isCompiling: false })
+      }
+      this.clearWatchdog()
+      // emit restart event
+      for (const l of this.restartListeners) l("compiler restarted")
     }
     this.worker = worker
     return worker
@@ -193,6 +228,7 @@ export class CompilationManager {
     if (msg.id === this.activeCheck) this.activeCheck = null
     const resolve = this.checkWaiters.get(msg.id)
     this.checkWaiters.delete(msg.id)
+    this.clearWatchdogIfMatches(msg.id)
     // A superseded check has no waiter left; its late issues are simply dropped.
     resolve?.(msg.issues)
   }
@@ -200,6 +236,7 @@ export class CompilationManager {
   private onResult(msg: CompileResponse): void {
     if (!msg || msg.type !== "result") return
     const resolve = this.waiters.get(msg.id)
+    this.clearWatchdogIfMatches(msg.id)
     // A reply from a job that has already been replaced must not touch the newer status.
     if (msg.id !== this.active) {
       resolve?.(CANCELLED)
@@ -230,6 +267,7 @@ export class CompilationManager {
     try { this.worker?.postMessage({ type: "cancel", id } satisfies WorkerRequest) } catch { /* worker is gone */ }
     this.waiters.get(id)?.(CANCELLED)
     this.waiters.delete(id)
+    this.clearWatchdogIfMatches(id)
   }
 
   private dropQueued(): void {
@@ -238,12 +276,52 @@ export class CompilationManager {
     this.queued = null
     this.waiters.get(id)?.(CANCELLED)
     this.waiters.delete(id)
+    this.clearWatchdogIfMatches(id)
   }
 
   private clearTimer(): void {
     if (this.timer === null) return
     clearTimeout(this.timer)
     this.timer = null
+  }
+
+  private armWatchdog(id: number, type: "compile" | "check"): void {
+    this.clearWatchdog()
+    this.watchdogJobId = id
+    this.watchdogJobType = type
+    this.watchdogTimer = setTimeout(() => this.onWatchdogTimeout(), this.watchdogMs)
+  }
+
+  private clearWatchdog(): void {
+    if (this.watchdogTimer) { clearTimeout(this.watchdogTimer); this.watchdogTimer = null }
+    this.watchdogJobId = null
+    this.watchdogJobType = null
+  }
+
+  private clearWatchdogIfMatches(id: number): void {
+    if (this.watchdogJobId === id) this.clearWatchdog()
+  }
+
+  private onWatchdogTimeout(): void {
+    const id = this.watchdogJobId
+    this.clearWatchdog()
+    // terminate worker
+    this.worker?.terminate()
+    this.worker = null
+    // resolve check waiters with null
+    for (const [wid, resolve] of this.checkWaiters) resolve(null)
+    this.checkWaiters.clear()
+    this.activeCheck = null
+    // resolve active compile waiter with recoverable error
+    if (this.active !== null) {
+      const aid = this.active
+      this.active = null
+      this.waiters.get(aid)?.({ ok: false, error: WATCHDOG_ERROR })
+      this.waiters.delete(aid)
+      this.set({ status: "error", result: null, error: WATCHDOG_ERROR, isCompiling: false })
+    }
+    // emit event
+    for (const l of this.restartListeners) l("compiler restarted")
   }
 
   private set(patch: Partial<CompileState>): void {

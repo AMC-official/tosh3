@@ -1,5 +1,20 @@
 import { Parser, type Grammar } from "nearley"
 import { grammarFor, type Scope } from "./dynamic-grammar"
+import { commands } from "./scratch-blocks"
+
+/** Reserved words that appear in `set <word> to` / `change <word> by` blocks.
+ * Derived from the block tables so every ambiguous keyword is covered. */
+const RESERVED_SET_CHANGE_WORDS: string[] = (() => {
+  const words = new Set<string>()
+  for (const info of Object.values(commands)) {
+    const spec = info.spec
+    const m1 = /^set\s+(\w+)\s+to\b/i.exec(spec)
+    if (m1) words.add(m1[1].toLowerCase())
+    const m2 = /^change\s+(\w+)\s+by\b/i.exec(spec)
+    if (m2) words.add(m2[1].toLowerCase())
+  }
+  return [...words]
+})()
 import { code, isEnd, isOpener, locate, normalize } from "./format"
 import type { Script } from "./ast"
 
@@ -130,21 +145,23 @@ function recover(text: string, grammar: Grammar): { scripts: Script[]; problems:
 
 /** Safe parse: never throws. `scope` = variable/list names visible to this sprite. */
 export function parseTosh(source: string, scope: Scope = { vars: [], lists: [] }): ParseResult {
-  // Pre-check: detect the known ambiguous pattern before invoking the nearley parser,
-  // which can hang or OOM on this combination (Paper Minecraft with `set x to` and
-  // a variable named `x`). Returning an error here prevents the crash.
-  const hasAmbiguousMotion = /\bset\s+x\s+to\b/i.test(source) || /\bchange\s+x\s+by\b/i.test(source) || /\bset\s+y\s+to\b/i.test(source) || /\bchange\s+y\s+by\b/i.test(source)
-  const hasConflictingVar = scope.vars.some(v => v === "x" || v === "y") || scope.lists.some(v => v === "x" || v === "y")
-  if (hasAmbiguousMotion && hasConflictingVar) {
+  const { text, lineMap, toOriginal } = normalize(source)
+  // Pre-check on normalized, code-only text (comments and string literals stripped),
+  // so it doesn't false-positive inside string literals/comments.
+  const codeOnly = text.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, m => " ".repeat(m.length))
+  const reservedRe = new RegExp("\\b(set|change)\\s+(" + RESERVED_SET_CHANGE_WORDS.join("|") + ")\\s+(to|by)\\b", "i")
+  const hasAmbiguousSetChange = reservedRe.test(codeOnly)
+  const hasConflictingVar = scope.vars.some(v => RESERVED_SET_CHANGE_WORDS.includes(v.toLowerCase())) ||
+    scope.lists.some(v => RESERVED_SET_CHANGE_WORDS.includes(v.toLowerCase()))
+  if (hasAmbiguousSetChange && hasConflictingVar) {
     return {
       ok: false,
       line: 1,
       col: 1,
-      error: "Ambiguous motion blocks: a variable named x or y is in scope alongside `set x to` / `change x by`. " +
+      error: "Ambiguous motion blocks: a variable named " + RESERVED_SET_CHANGE_WORDS.join("/") + " is in scope alongside `set ... to` / `change ... by`. " +
         "Rename the variable to avoid the ambiguity (a known limitation of the grammar).",
     }
   }
-  const { text, lineMap, toOriginal } = normalize(source)
   const grammar = grammarFor(source, scope)
   const whole = runParser(grammar, text)
   if (whole.ok) return { ok: true, scripts: whole.scripts, errors: [] }
@@ -177,3 +194,4 @@ export function parseTosh(source: string, scope: Scope = { vars: [], lists: [] }
   })
   return { ok: true, scripts: recovered.scripts, errors }
 }
+

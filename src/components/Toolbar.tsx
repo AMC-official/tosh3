@@ -47,42 +47,42 @@ export default function Toolbar({ dark, onToggleDark, onOpen, onDownload, onExam
           <span className="hidden text-sm text-neutral-400 sm:inline">· {projectName}</span>
         </div>
         <button onClick={onNew} title="New project: start over, replacing the autosave" aria-label="New project" className={btn}>
-          <Icon name="newFile" className="h-4 w-4" /> <span className="hidden sm:inline">New</span>
+          <Icon name="newFile" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">New</span>
         </button>
         <div className="flex shrink-0 items-center gap-1">
           <button
             onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl+Z)" aria-label="Undo"
             className={`${btn} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-neutral-100`}
-          ><Icon name="undo" className="h-4 w-4" /> <span className="hidden sm:inline">Undo</span></button>
+          ><Icon name="undo" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Undo</span></button>
           <button
             onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo"
             className={`${btn} disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-neutral-100`}
-          ><Icon name="redo" className="h-4 w-4" /> <span className="hidden sm:inline">Redo</span></button>
+          ><Icon name="redo" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Redo</span></button>
         </div>
         <button onClick={onProjects} title="My projects: the projects saved on this device" aria-label="My projects" className={btn}>
-          <Icon name="library" className="h-4 w-4" /> <span className="hidden sm:inline">Projects</span>
+          <Icon name="library" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Projects</span>
         </button>
         <button onClick={() => file.current?.click()} title="Open a Scratch project" aria-label="Open a Scratch project" className={btn}>
-          <Icon name="folder" className="h-4 w-4" /> <span className="hidden sm:inline">Open</span>
+          <Icon name="folder" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Open</span>
         </button>
         <input ref={file} type="file" hidden accept=".sb3,.sb2,.sb" onChange={e => { const f = e.target.files?.[0]; if (f) onOpen(f); e.target.value = "" }} />
         <button onClick={onDownload} title="Save the project as .sb3" aria-label="Save the project as .sb3" className={btn}>
-          <Icon name="download" className="h-4 w-4" /> <span className="hidden sm:inline">Save .sb3</span>
+          <Icon name="download" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Save .sb3</span>
         </button>
         <button onClick={onExportHtml} title="Export the project as a standalone HTML file" aria-label="Export the project as a standalone HTML file" className={btn}>
-          <Icon name="image" className="h-4 w-4" /> <span className="hidden sm:inline">Export HTML</span>
+          <Icon name="image" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Export HTML</span>
         </button>
         <button onClick={onBackpack} title="Backpack: sprites, costumes and sounds to reuse" aria-label="Open the backpack" className={btn}>
-          <Icon name="backpack" className="h-4 w-4" /> <span className="hidden sm:inline">Backpack</span>
+          <Icon name="backpack" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Backpack</span>
         </button>
         <button onClick={onAssets} title="Asset library: ready-to-use sprites, costumes, backdrops and sounds" aria-label="Open the asset library" className={btn}>
-          <Icon name="assets" className="h-4 w-4" /> <span className="hidden sm:inline">Assets</span>
+          <Icon name="assets" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Assets</span>
         </button>
         <button onClick={onSnippets} title="Snippets: reusable code fragments" aria-label="Open the snippet library" className={btn}>
-          <Icon name="code" className="h-4 w-4" /> <span className="hidden sm:inline">Snippets</span>
+          <Icon name="code" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Snippets</span>
         </button>
         <button onClick={onVersions} title="Version history: named snapshots and diffs" aria-label="Open version history" className={btn}>
-          <Icon name="history" className="h-4 w-4" /> <span className="hidden sm:inline">Versions</span>
+          <Icon name="history" className="h-4 w-4" /> <span className="hidden min-[1800px]:inline">Versions</span>
         </button>
         <select
           aria-label="Load an example into this sprite"

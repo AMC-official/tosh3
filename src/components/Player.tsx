@@ -31,6 +31,10 @@ interface Props {
   watchers?: Watcher[]
   /** the stage took over the screen (the phone sheet has to move above the bottom bar) */
   onFullscreen?(full: boolean): void
+  /** PC only: the stage column is in its compact width. */
+  smallStage?: boolean
+  /** PC only: toggle the compact stage width. */
+  onToggleSmallStage?(): void
 }
 
 const EDITABLE = "input, textarea, select, .cm-editor, [contenteditable=true]"
@@ -97,7 +101,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "issues", label: "issues" },
 ]
 
-const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFullscreen, watchers }, ref) => {
+const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFullscreen, watchers, smallStage, onToggleSmallStage }, ref) => {
   const frame = useRef<HTMLIFrameElement>(null)
   const [logs, setLogs] = useState<TimedLog[]>([])
   const [filter, setFilter] = useState<Filter>("all")
@@ -171,11 +175,12 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
 
   useEffect(() => {
     const h = (e: MessageEvent<FromSandbox>) => {
+      try {
       // Only the stage frame, and only from our own page or its opaque sandbox origin, may
       // report to the app: a frame that navigated elsewhere cannot talk to the console.
       if (e.source !== frame.current?.contentWindow) return
       if (e.origin !== "null" && e.origin !== window.location.origin) return
-      const m = e.data
+      const m = e.data as any
       if (!m || typeof m.type !== "string") return
       if (m.type === "status") { sawStage.current = true; setBoot(m.text) }
       else if (m.type === "scriptError") {
@@ -197,16 +202,27 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
       else if (m.type === "converted") { conversions.current.get(m.id)?.ok(m.buffer); conversions.current.delete(m.id) }
       else if (m.type === "convertError") { conversions.current.get(m.id)?.fail(new Error(m.message)); conversions.current.delete(m.id) }
       else if (m.type === "log") {
-        sawStage.current = true
-        // the stage clips its own lines; clip again so a bad frame cannot grow the console without bound
-        const text = m.text.length > MAX_LOG_TEXT ? m.text.slice(0, MAX_LOG_TEXT) + "…" : m.text
-        addLog(m.level, text, m.sprite)
-        if (m.level === "error" && !isReady.current) setStageError(text) // keep boot failures visible
+        try {
+          sawStage.current = true
+          const rawText = typeof (m as any).text === "string" ? (m as any).text : ""
+          const text = rawText.length > MAX_LOG_TEXT ? rawText.slice(0, MAX_LOG_TEXT) + "…" : rawText
+          const allowed = ["say", "think", "info", "event", "warn", "error"] as const
+          const level = allowed.includes((m as any).level) ? (m as any).level : "info"
+          const sprite = typeof (m as any).sprite === "string" ? (m as any).sprite.slice(0, 200) : undefined
+          addLog(level, text, sprite)
+          if (level === "error" && !isReady.current) setStageError(text)
+        } catch { /* drop malformed log */ }
       } else if (m.type === "values") {
-        const next: Record<string, string> = {}
-        m.values.slice(0, MAX_WATCHERS).forEach(v => { next[v.key] = v.text })
-        setValues(next)
+        try {
+          const next: Record<string, string> = {}
+          const vals = Array.isArray((m as any).values) ? (m as any).values : []
+          vals.slice(0, MAX_WATCHERS).forEach((v: any) => {
+            if (v && typeof v.key === "string") next[String(v.key)] = typeof v.text === "string" ? v.text : String(v.text ?? "")
+          })
+          setValues(next)
+        } catch { /* drop malformed values */ }
       } else if (m.type === "ask") { setQuestion(m.question === null ? null : String(m.question).slice(0, 500)); setAnswer("") }
+      } catch { /* malformed frame message dropped */ }
     }
     window.addEventListener("message", h)
     return () => window.removeEventListener("message", h)
@@ -246,7 +262,7 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
     let cancelled = false
     fetching.current = true
     loadStageSources()
-      .then(scripts => { if (!cancelled) post({ type: "boot", scripts }) })
+      .then(scripts => { if (!cancelled) { post({ type: "origin", origin: window.location.origin }); post({ type: "boot", scripts }) } })
       .catch(e => {
         if (cancelled) return
         setStageError(`Could not load the stage scripts: ${e instanceof Error ? e.message : String(e)}`)
@@ -266,16 +282,29 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
   }
 
   // forward the keyboard to the project (unless you're typing in the editor or a field)
+  const heldKeys = useRef(new Set<string>())
   useEffect(() => {
     const k = (isDown: boolean) => (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.closest?.(EDITABLE)) return
-      if (!e.key || e.key.length > 32) return
-      post({ type: "key", key: e.key, isDown })
+      // Never leak IDE shortcuts (Ctrl/Cmd/Alt) into the running project.
+      if (e.ctrlKey || e.metaKey || e.altKey) return
+      if (!e.key) return
+      const key = e.key
+      const allowed = key.length === 1 || key === " " || key === "Space" || key === "Enter" || key.startsWith("Arrow")
+      if (!allowed || key.length > 32) return
+      if (isDown) heldKeys.current.add(key)
+      else heldKeys.current.delete(key)
+      post({ type: "key", key, isDown })
     }
     const down = k(true), up = k(false)
     window.addEventListener("keydown", down)
     window.addEventListener("keyup", up)
-    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up) }
+    const onblur = () => {
+      for (const key of heldKeys.current) post({ type: "key", key, isDown: false })
+      heldKeys.current.clear()
+    }
+    window.addEventListener("blur", onblur)
+    return () => { window.removeEventListener("keydown", down); window.removeEventListener("keyup", up); window.removeEventListener("blur", onblur) }
   }, [])
 
   useEffect(() => { if (follow) consoleEnd.current?.scrollIntoView({ block: "nearest" }) }, [logs, follow])
@@ -370,6 +399,14 @@ const Player = forwardRef<PlayerHandle, Props>(({ onReady, onRun, middle, onFull
             title={showPad ? "Hide the virtual joystick" : "Virtual joystick (for game testing)"}
             aria-label="Virtual joystick" aria-pressed={showPad} onClick={() => setShowPad(v => !v)}
           ><Icon name="gamepad" className="h-5 w-5" /></button>
+          {onToggleSmallStage && !full && (
+            <button
+              className={`${ctl} max-lg:hidden`}
+              title={smallStage ? "Make the stage bigger" : "Make the stage smaller"}
+              aria-label={smallStage ? "Make the stage bigger" : "Make the stage smaller"}
+              aria-pressed={smallStage} onClick={onToggleSmallStage}
+            ><Icon name={smallStage ? "expand" : "compress"} className="h-5 w-5" /></button>
+          )}
           <button
             className={ctl} title={full ? "Exit fullscreen" : "Fullscreen"}
             aria-label={full ? "Exit fullscreen" : "Fullscreen"} aria-pressed={full} onClick={toggleFull}

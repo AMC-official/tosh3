@@ -5,6 +5,7 @@
   // This page runs in a sandboxed iframe, so its own origin may be opaque ("null"). The host
   // page still has a real origin: learn it, address every message to it (never a wildcard
   // unless this page was opened directly) and accept nothing that did not come from it.
+  // Fail closed: never fall back to "*". The host announces its origin in a handshake.
   function hostOrigin() {
     try {
       if (location.ancestorOrigins && location.ancestorOrigins.length) return location.ancestorOrigins[0]
@@ -15,15 +16,35 @@
         if (o && o !== "null") return o
       }
     } catch (e) {}
-    return "*"
+    return null
   }
   var HOST_ORIGIN = hostOrigin()
-  var TARGET_ORIGIN = !HOST_ORIGIN || HOST_ORIGIN === "null" ? "*" : HOST_ORIGIN
-  function post(msg, transfer) { window.parent.postMessage(msg, TARGET_ORIGIN, transfer || []) }
+  var TARGET_ORIGIN = HOST_ORIGIN && HOST_ORIGIN !== "null" ? HOST_ORIGIN : null
+  var outgoingQueue = []
+  function flushQueue() {
+    while (outgoingQueue.length && TARGET_ORIGIN) {
+      var item = outgoingQueue.shift()
+      try { window.parent.postMessage(item.msg, TARGET_ORIGIN, item.transfer || []) } catch (e) {}
+    }
+  }
+  function post(msg, transfer) {
+    if (!TARGET_ORIGIN) { outgoingQueue.push({ msg: msg, transfer: transfer }); return }
+    window.parent.postMessage(msg, TARGET_ORIGIN, transfer || [])
+  }
+  function setHostOrigin(origin) {
+    if (typeof origin !== "string" || !origin || origin === "null") return
+    HOST_ORIGIN = origin
+    TARGET_ORIGIN = origin
+    flushQueue()
+  }
   /** true only for a message that really came from the host page at its known origin */
   function fromHost(ev) {
     if (ev.source !== window.parent) return false
-    return HOST_ORIGIN === "*" || ev.origin === HOST_ORIGIN
+    if (HOST_ORIGIN === null) {
+      // accept only the origin-announcement handshake until origin is known
+      return ev.data && typeof ev.data.type === "string" && ev.data.type === "origin"
+    }
+    return ev.origin === HOST_ORIGIN
   }
 
   // ---- limits ---------------------------------------------------------------
@@ -574,6 +595,11 @@
   window.addEventListener("keyup", function (e) { vm.postIOData("keyboard", { key: e.key, isDown: false }) })
 
   window.addEventListener("message", function (ev) {
+    // origin announcement handshake (accepted even before origin is known)
+    if (ev.source === window.parent && ev.data && ev.data.type === "origin" && typeof ev.data.origin === "string") {
+      setHostOrigin(ev.data.origin)
+      return
+    }
     if (!fromHost(ev)) return // only the host page, at its own origin, may drive us
     var msg = ev.data
     if (!msg || typeof msg.type !== "string") return

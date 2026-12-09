@@ -19,6 +19,12 @@ body { overflow: hidden; overscroll-behavior: none; }
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+  /* Height of the on-screen keyboard, set from the visual viewport in App.tsx. The phone nav
+     bar's reserved space collapses to 0 while the keyboard is open, so the editor reaches the
+     keyboard instead of leaving a dead strip where the hidden nav bar used to be. */
+  --kb-h: 0px;
+  --nav-space: calc(3.25rem - min(3.25rem, var(--kb-h)));
+  --bottom-space: calc(var(--nav-space) + var(--safe-bottom) - min(var(--safe-bottom), var(--kb-h)));
   /* syntax colours (see src/editor/semantic-highlight.ts) */
   --tosh-motion: #3373cc; --tosh-looks: #774dcb; --tosh-sound: #bd42bd; --tosh-pen: #0b8e69;
   --tosh-events: #b8860b; --tosh-control: #cf8b17; --tosh-sensing: #2e8eb8; --tosh-variable: #db6e00;
@@ -37,6 +43,10 @@ body { overflow: hidden; overscroll-behavior: none; }
 
 /* the list a backpack entry is being dragged over (with a finger or a mouse) */
 .backpack-over { outline: 3px solid #8b5cf6; outline-offset: -3px; }
+
+/* While the on-screen keyboard is open the phone nav bar sits behind it; hide it so no stray
+   strip can show through a translucent keyboard. */
+.kb-open nav[aria-label="Panels"] { display: none; }
 
 /* Tailwind v4 reads its palette from CSS variables, so re-mapping them re-themes every utility. */
 .dark {

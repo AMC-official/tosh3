@@ -32,13 +32,29 @@ async function packCostumes(zip: JSZip, t: Target) {
   return out
 }
 
+const MIME_TO_FORMAT: Record<string, string> = {
+  "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
+  "audio/ogg": "ogg",
+  "audio/wav": "wav",
+  "audio/wave": "wav",
+  "audio/x-wav": "wav",
+}
+
+function soundFormat(dataUrl: string): string {
+  const m = /^data:([^;,]+)/i.exec(dataUrl)
+  const mime = (m ? m[1] : "").toLowerCase()
+  return MIME_TO_FORMAT[mime] ?? "wav"
+}
+
 async function packSounds(zip: JSZip, t: Target) {
   const out: any[] = []
   for (const s of t.sounds) {
     const bytes = await dataUrlBytes(s.dataUrl)
     const id = await hash32(bytes)
-    zip.file(`${id}.wav`, bytes)
-    out.push({ assetId: id, name: s.name, dataFormat: "wav", format: "", rate: s.rate, sampleCount: s.samples, md5ext: `${id}.wav` })
+    const fmt = soundFormat(s.dataUrl)
+    zip.file(`${id}.${fmt}`, bytes)
+    out.push({ assetId: id, name: s.name, dataFormat: fmt, format: "", rate: s.rate, sampleCount: s.samples, md5ext: `${id}.${fmt}` })
   }
   return out
 }

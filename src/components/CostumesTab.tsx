@@ -59,9 +59,9 @@ export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDr
   const seg = "flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition"
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2 bg-neutral-100 p-2 sm:gap-3 sm:p-3 lg:flex-row">
+    <div className="flex h-full min-h-0 flex-col gap-2 bg-neutral-100 p-2 sm:gap-3 sm:p-3 2xl:flex-row">
       {/* Phones: separate sections so the paint canvas gets the whole height */}
-      <div role="tablist" aria-label="Costume sections" className="flex shrink-0 rounded-lg border border-neutral-200 bg-surface p-1 lg:hidden">
+      <div role="tablist" aria-label="Costume sections" className="flex shrink-0 rounded-lg border border-neutral-200 bg-surface p-1 2xl:hidden">
         <button role="tab" aria-selected={view === "manage"} onClick={() => setView("manage")}
           className={`${seg} ${view === "manage" ? "bg-violet-600 text-white shadow" : "text-neutral-600 hover:bg-neutral-100"}`}>
           {target.isStage ? "Backdrops" : "Costumes"}
@@ -78,16 +78,16 @@ export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDr
         onDragOver={(e: DragEvent) => { if (droppedBackpackItem(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; setOver(true) } }}
         onDragLeave={() => setOver(false)}
         onDrop={(e: DragEvent) => { const it = droppedBackpackItem(e); if (!it) return; e.preventDefault(); setOver(false); onDropBackpack?.(it) }}
-        className={`${view === "edit" ? "hidden lg:flex" : "flex"} min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-surface shadow-sm lg:w-44 lg:flex-none ${over ? "border-violet-500 ring-2 ring-violet-300" : "border-neutral-200"}`}
+        className={`${view === "edit" ? "hidden 2xl:flex" : "flex"} min-h-0 flex-1 flex-col overflow-hidden rounded-xl border bg-surface shadow-sm 2xl:w-44 2xl:flex-none ${over ? "border-violet-500 ring-2 ring-violet-300" : "border-neutral-200"}`}
       >
-        <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-2 sm:grid-cols-3 lg:flex lg:flex-col">
+        <div className="grid min-h-0 flex-1 grid-cols-2 content-start gap-2 overflow-y-auto p-2 sm:grid-cols-3 2xl:flex 2xl:flex-col">
           {list.map((c, i) => (
             <div
               key={i} onClick={() => pick(i)}
-              className={`group relative cursor-pointer rounded-lg border-2 p-1.5 lg:w-auto ${i === idx ? "border-violet-500 bg-violet-50" : "border-transparent bg-neutral-50 hover:bg-neutral-100"}`}
+              className={`group relative cursor-pointer rounded-lg border-2 p-1.5 2xl:w-auto ${i === idx ? "border-violet-500 bg-violet-50" : "border-transparent bg-neutral-50 hover:bg-neutral-100"}`}
             >
               <span className="absolute left-1.5 top-1 text-[10px] font-bold text-neutral-400">{i + 1}</span>
-              <img src={c.dataUrl} alt="" className="checker mx-auto h-16 w-16 rounded object-contain sm:h-20 sm:w-20 lg:h-16 lg:w-16" />
+              <img src={c.dataUrl} alt="" className="checker mx-auto h-16 w-16 rounded object-contain sm:h-20 sm:w-20 2xl:h-16 2xl:w-16" />
               <input
                 value={c.name} onClick={e => e.stopPropagation()} onChange={e => patch(i, { name: e.target.value })}
                 className="mt-1 w-full rounded bg-transparent px-1 text-center text-xs font-medium text-neutral-700 outline-none focus:bg-surface focus:ring-1 focus:ring-violet-300"
@@ -102,16 +102,16 @@ export default function CostumesTab({ target, onCostumes, onSaveToBackpack, onDr
             </div>
           ))}
         </div>
-        <div className="flex gap-1.5 overflow-x-auto border-t border-neutral-200 p-2 no-scrollbar lg:flex-col lg:gap-1.5 lg:overflow-visible">
-          <button onClick={addNew} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-violet-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-violet-700 lg:w-full lg:text-sm"><Icon name="palette" className="h-4 w-4 shrink-0" /> Paint new {noun}</button>
-          <button onClick={() => file.current?.click()} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 lg:w-full lg:text-sm"><Icon name="upload" className="h-4 w-4 shrink-0" /> Upload image</button>
-          {onOpenLibrary && <button onClick={onOpenLibrary} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 lg:w-full lg:text-sm"><Icon name="library" className="h-4 w-4 shrink-0" /> From library</button>}
+        <div className="flex gap-1.5 overflow-x-auto border-t border-neutral-200 p-2 no-scrollbar 2xl:flex-col 2xl:gap-1.5 2xl:overflow-visible">
+          <button onClick={addNew} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-violet-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-violet-700 2xl:w-full 2xl:text-sm"><Icon name="palette" className="h-4 w-4 shrink-0" /> Paint new {noun}</button>
+          <button onClick={() => file.current?.click()} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 2xl:w-full 2xl:text-sm"><Icon name="upload" className="h-4 w-4 shrink-0" /> Upload image</button>
+          {onOpenLibrary && <button onClick={onOpenLibrary} className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-100 px-2 py-1.5 text-xs hover:bg-neutral-200 2xl:w-full 2xl:text-sm"><Icon name="library" className="h-4 w-4 shrink-0" /> From library</button>}
           <input ref={file} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = "" }} />
         </div>
       </div>
 
       {/* Section 2: edit the selected costume (full height on phones) */}
-      <div className={`${view === "edit" ? "flex" : "hidden lg:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
+      <div className={`${view === "edit" ? "flex" : "hidden 2xl:flex"} min-h-0 min-w-0 flex-1 flex-col`}>
         {cur && <PaintEditor key={`${target.id}:${idx}:${cur.format}`} costume={cur} onSave={c => patch(idx, c)} onRename={name => patch(idx, { name })} />}
       </div>
     </div>

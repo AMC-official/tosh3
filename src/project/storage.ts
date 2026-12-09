@@ -4,12 +4,14 @@ const DB_NAME = "tosh3"
 // 2 adds the backpack (a library reused across projects); older databases are upgraded in place.
 // 3 adds the snippet library (reusable code fragments).
 // 4 adds version history (named snapshots of a project).
-const DB_VERSION = 4
+// 5 adds the offline asset library (Scratch assets kept for offline use).
+const DB_VERSION = 5
 const STORE_AUTOSAVE = "autosave"
 const STORE_RECENT = "recent"
 export const STORE_BACKPACK = "backpack"
 export const STORE_SNIPPETS = "snippets"
 export const STORE_VERSIONS = "versions"
+export const STORE_ASSETS = "assets"
 const MAX_RECENT = 25
 
 export interface RecentEntry {
@@ -19,9 +21,14 @@ export interface RecentEntry {
   project: Project
 }
 
+export const MAX_VERSIONS = 20
+
+let dbPromise: Promise<IDBDatabase> | null = null
+
 export function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    if (typeof indexedDB === "undefined") { reject(new Error("IndexedDB unavailable")); return }
+  if (dbPromise) return dbPromise
+  if (typeof indexedDB === "undefined") return Promise.reject(new Error("IndexedDB unavailable"))
+  dbPromise = new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION)
     req.onupgradeneeded = () => {
       const db = req.result
@@ -30,23 +37,40 @@ export function openDb(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_BACKPACK)) db.createObjectStore(STORE_BACKPACK, { keyPath: "id" })
       if (!db.objectStoreNames.contains(STORE_SNIPPETS)) db.createObjectStore(STORE_SNIPPETS, { keyPath: "id" })
       if (!db.objectStoreNames.contains(STORE_VERSIONS)) db.createObjectStore(STORE_VERSIONS, { keyPath: "id" })
+      if (!db.objectStoreNames.contains(STORE_ASSETS)) db.createObjectStore(STORE_ASSETS, { keyPath: "url" })
     }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
-    req.onblocked = () => reject(new Error("IndexedDB blocked"))
+    req.onsuccess = () => {
+      const db = req.result
+      db.onversionchange = () => {
+        db.close()
+        dbPromise = null
+      }
+      resolve(db)
+    }
+    req.onerror = () => { dbPromise = null; reject(req.error) }
+    req.onblocked = () => { dbPromise = null; reject(new Error("IndexedDB blocked")) }
   })
+  return dbPromise
 }
 
-export async function saveAutosave(project: Project): Promise<void> {
-  const db = await openDb()
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_AUTOSAVE, "readwrite")
-    const store = tx.objectStore(STORE_AUTOSAVE)
-    store.put({ key: "current", project, savedAt: Date.now() })
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error)
-    tx.onabort = () => reject(tx.error)
-  })
+export type SaveResult = { ok: true } | { ok: false; quota: boolean; error: string }
+
+export async function saveAutosave(project: Project): Promise<SaveResult> {
+  try {
+    const db = await openDb()
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE_AUTOSAVE, "readwrite")
+      const store = tx.objectStore(STORE_AUTOSAVE)
+      store.put({ key: "current", project, savedAt: Date.now() })
+      tx.oncomplete = () => resolve()
+      tx.onerror = () => reject(tx.error)
+      tx.onabort = () => reject(tx.error)
+    })
+    return { ok: true }
+  } catch (e: any) {
+    const quota = e?.name === "QuotaExceededError"
+    return { ok: false, quota, error: String(e?.message ?? e) }
+  }
 }
 
 export async function loadAutosave(): Promise<Project | null> {
@@ -202,11 +226,23 @@ export async function addVersion(name: string, projectName: string, project: Pro
   const db = await openDb()
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_VERSIONS, "readwrite")
-    tx.objectStore(STORE_VERSIONS).put(entry)
+    const store = tx.objectStore(STORE_VERSIONS)
+    store.put(entry)
+    // cap versions: prune oldest beyond MAX_VERSIONS
+    const getAllReq = store.getAll()
+    getAllReq.onsuccess = () => {
+      const all = (getAllReq.result as any[]) ?? []
+      if (all.length > MAX_VERSIONS) {
+        all.sort((a, b) => (a.savedAt ?? 0) - (b.savedAt ?? 0))
+        const toDelete = all.slice(0, all.length - MAX_VERSIONS)
+        for (const e of toDelete) store.delete(e.id)
+      }
+    }
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
     tx.onabort = () => reject(tx.error)
   })
+  // surface quota errors: rethrow if QuotaExceededError
   return entry
 }
 

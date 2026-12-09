@@ -1,5 +1,6 @@
 import type { Costume, Sound, Target } from "./model"
 import { newId } from "./model"
+import { cachedFetch, cachedFetchAlways } from "./assetCache"
 import ADPCMSoundDecoder from "scratch-audio/src/ADPCMSoundDecoder"
 
 export type AssetKind = "sprite" | "backdrop" | "costume" | "sound"
@@ -54,7 +55,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 
 export async function fetchAssetDataUrl(md5ext: string): Promise<string> {
   if (assetCache.has(md5ext)) return assetCache.get(md5ext)!
-  const res = await fetch(`${ASSET_CDN}/${md5ext}/get/`)
+  const res = await cachedFetch(`${ASSET_CDN}/${md5ext}/get/`)
   if (!res.ok) throw new Error(`Asset HTTP ${res.status} for ${md5ext}`)
   const blob = await res.blob()
   const typed = new Blob([await blob.arrayBuffer()], { type: mimeFor(md5ext) })
@@ -64,7 +65,7 @@ export async function fetchAssetDataUrl(md5ext: string): Promise<string> {
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url)
+  const res = await cachedFetchAlways(url)
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`)
   return res.json()
 }
@@ -85,7 +86,7 @@ function pcmWavRate(buf: ArrayBuffer): number {
 }
 
 async function decodeSound(e: any): Promise<Sound> {
-  const res = await fetch(`${ASSET_CDN}/${e.md5ext}/get/`)
+  const res = await cachedFetch(`${ASSET_CDN}/${e.md5ext}/get/`)
   if (!res.ok) throw new Error(`Asset HTTP ${res.status}`)
   const raw = await res.arrayBuffer()
   const adpcm = e.dataFormat === "adpcm"
@@ -249,6 +250,31 @@ export async function loadLibrary(kind?: AssetKind): Promise<AssetEntry[]> {
   await Promise.all(jobs)
   cache.set(key, out)
   return out
+}
+
+/** Every asset file URL in the library, for a full offline download. */
+export async function allAssetUrls(): Promise<string[]> {
+  const urls = new Set<string>()
+  const add = (md5ext?: string) => { if (md5ext) urls.add(`${ASSET_CDN}/${md5ext}/get/`) }
+  const jobs: Promise<void>[] = []
+  jobs.push(fetchJson<any[]>(`${LIBRARY_CDN}/costumes.json`).then(d => {
+    for (const e of d) if (!isTrademarkedName(e.name)) add(e.md5ext)
+  }))
+  jobs.push(fetchJson<any[]>(`${LIBRARY_CDN}/backdrops.json`).then(d => {
+    for (const e of d) if (!isTrademarkedName(e.name)) add(e.md5ext)
+  }))
+  jobs.push(fetchJson<any[]>(`${LIBRARY_CDN}/sprites.json`).then(d => {
+    for (const e of d) {
+      if (isTrademarkedName(e.name)) continue
+      for (const c of e.costumes || []) add(c.md5ext)
+      for (const s of e.sounds || []) add(s.md5ext)
+    }
+  }))
+  jobs.push(fetchJson<any[]>(`${LIBRARY_CDN}/sounds.json`).then(d => {
+    for (const e of d) if (!isTrademarkedName(e.name)) add(e.md5ext)
+  }))
+  await Promise.all(jobs)
+  return [...urls]
 }
 
 /** @deprecated kept for compatibility; use loadLibrary. */
