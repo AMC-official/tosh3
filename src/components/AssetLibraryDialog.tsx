@@ -26,6 +26,7 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
   const [progress, setProgress] = useState({ done: 0, total: 0 })
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [hideDownload, setHideDownload] = useState(false)
+  const [totalAssets, setTotalAssets] = useState(0)
   const audioCtxRef = useRef<AudioContext | null>(null)
   const sourceRef = useRef<AudioBufferSourceNode | null>(null)
   const buffersRef = useRef<Map<string, AudioBuffer>>(new Map())
@@ -70,6 +71,7 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
   useEffect(() => {
     let cancelled = false
     assetCacheStats().then(s => { if (!cancelled) setStats(s) })
+    allAssetUrls().then(u => { if (!cancelled) setTotalAssets(u.length) }).catch(() => {})
     return () => { cancelled = true }
   }, [])
 
@@ -123,7 +125,8 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
     }
   }
 
-  const showDownload = !hideDownload && stats !== null && stats.count === 0 && navigator.onLine
+  const missing = stats && totalAssets > 0 ? Math.max(0, totalAssets - stats.count) : 0
+  const showDownload = !hideDownload && stats !== null && missing > 0 && navigator.onLine
   const mb = (n: number) => (n / (1024 * 1024)).toFixed(1)
 
   const handleAdd = async (entry: AssetEntry) => {
@@ -165,26 +168,30 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
           </button>
         </div>
         {showDownload && (
-          <div className="flex flex-col gap-2 border-b border-violet-200 bg-violet-50 px-4 py-2 text-xs text-violet-800">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="flex-1">
-                No assets are saved on this device. Download the whole library (about 80 MB) to use it offline.
-              </span>
+          <div className="flex flex-col gap-2 border-b border-violet-200 bg-violet-50 px-4 py-3 text-xs text-violet-800">
+            <div>
+              {stats!.count === 0
+                ? "No assets are saved on this device. Download the whole library (about 80 MB) to use it offline."
+                : `${missing} of ${totalAssets} assets are not saved. Continue the download to use the full library offline.`}
+            </div>
+            <div className="flex flex-wrap gap-2">
               <button
                 onClick={handleDownloadAll}
                 disabled={downloading}
-                className="rounded bg-violet-600 px-2 py-1 font-medium text-white hover:bg-violet-700 disabled:opacity-60"
+                className="rounded bg-violet-600 px-3 py-1.5 font-medium text-white hover:bg-violet-700 disabled:opacity-60"
               >
                 {downloading
                   ? progress.total > 0
                     ? `Downloading ${progress.done}/${progress.total}…`
                     : "Preparing…"
-                  : "Download all"}
+                  : stats!.count === 0
+                    ? "Download all"
+                    : "Continue download"}
               </button>
               <button
                 onClick={() => { setOfflineAssets(false); setHideDownload(true) }}
                 disabled={downloading}
-                className="rounded bg-white px-2 py-1 font-medium text-violet-700 hover:bg-violet-100 disabled:opacity-60"
+                className="rounded bg-white px-3 py-1.5 font-medium text-violet-700 hover:bg-violet-100 disabled:opacity-60"
               >Not now</button>
             </div>
             {downloading && progress.total > 0 && (
@@ -227,9 +234,9 @@ export default function AssetLibraryDialog({ kindFilter, onAdd, onClose }: Props
             <div className="flex h-40 items-center justify-center text-sm text-neutral-500">No assets match.</div>
           )}
           {!loading && !error && (
-            <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
-              {filtered.map(e => (
-                <div key={e.id} className="relative">
+            <div key={`${category}|${query}`} className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">
+              {filtered.map((e, i) => (
+                <div key={`${e.kind}:${e.id}:${i}`} className="relative">
                   <button
                     onClick={() => handleAdd(e)}
                     disabled={adding !== null}

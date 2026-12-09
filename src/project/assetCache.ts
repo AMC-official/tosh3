@@ -85,11 +85,11 @@ export interface AssetCacheStats {
   bytes: number
 }
 
-/** Number of saved assets and their total size. */
+/** Number of saved asset files and their total size. Catalog files are not counted. */
 export async function assetCacheStats(): Promise<AssetCacheStats> {
   try {
     const all = await runTx<CachedAsset[]>("readonly", s => s.getAll())
-    const list = all ?? []
+    const list = (all ?? []).filter(a => a.url.includes("/internalapi/asset/"))
     return { count: list.length, bytes: list.reduce((n, a) => n + (a.body?.size ?? 0), 0) }
   } catch {
     return { count: 0, bytes: 0 }
