@@ -32,6 +32,8 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build in a FreeBSD VM
+        id: build
+        continue-on-error: true
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.1"
@@ -39,7 +41,26 @@ jobs:
           prepare: |
             pkg install -y node20 npm-node20 rust gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
           run: |
-            sh scripts/release-freebsd.sh
+            sh scripts/release-freebsd.sh > freebsd-build.log 2>&1
+            code=$?
+            tail -n 40 freebsd-build.log
+            exit $code
+
+      # The VM step only says "ssh exited with code 1". The log is written back
+      # into the workspace, so its tail goes into the summary where it is read.
+      - name: Show the build log
+        if: always()
+        run: |
+          {
+            echo '### FreeBSD build log (last 80 lines)'
+            echo '```'
+            tail -n 80 freebsd-build.log 2>/dev/null || echo 'no log came back from the VM'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if the build failed
+        if: steps.build.outcome == 'failure'
+        run: exit 1
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
