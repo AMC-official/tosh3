@@ -89,7 +89,9 @@ work is bundling: tauri-bundler only has deb/rpm/appimage/pacman, msi/nsis and
 app/dmg package types, so `tauri build` needs `--no-bundle` on FreeBSD.
 
 ```bash
-npx @tauri-apps/cli@2 build --no-bundle
+# The npm CLI has no FreeBSD binary, so build the CLI from source once.
+cargo install tauri-cli --version '^2' --locked
+cargo tauri build --no-bundle
 ```
 
 `scripts/release-freebsd.sh` does the whole release in one step: it checks the

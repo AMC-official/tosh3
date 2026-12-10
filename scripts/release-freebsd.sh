@@ -44,7 +44,13 @@ if [ "${SKIP_INSTALL:-0}" != 1 ]; then
 fi
 
 # tauri build runs beforeBuildCommand (npm run build:tauri) and then cargo.
-npx --yes @tauri-apps/cli@2 build --no-bundle
+# The npm CLI ships no FreeBSD binary, so a cargo-installed tauri-cli is used
+# when it is there (cargo install tauri-cli --version '^2' --locked).
+if command -v cargo-tauri >/dev/null 2>&1; then
+	cargo tauri build --no-bundle
+else
+	npx --yes @tauri-apps/cli@2 build --no-bundle
+fi
 
 [ -f "$BIN" ] || fail "the build finished but $BIN is missing"
 
