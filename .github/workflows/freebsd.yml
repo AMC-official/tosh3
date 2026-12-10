@@ -46,17 +46,23 @@ jobs:
             tail -n 40 freebsd-build.log
             exit $code
 
-      # The VM step only says "ssh exited with code 1". The log is written back
-      # into the workspace, so its tail goes into the summary where it is read.
-      - name: Show the build log
+      # The VM step only says "ssh exited with code 1" and the job log needs a
+      # token to read, so the log goes to a branch where anyone can read it.
+      - name: Save the build log
         if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          {
-            echo '### FreeBSD build log (last 80 lines)'
-            echo '```'
-            tail -n 80 freebsd-build.log 2>/dev/null || echo 'no log came back from the VM'
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f freebsd-build.log ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -B ci/freebsd-log
+            git add -f freebsd-build.log
+            git commit -m "ci: FreeBSD build log" || true
+            git push -f origin ci/freebsd-log
+          else
+            echo "no log came back from the VM"
+          fi
 
       - name: Fail if the build failed
         if: steps.build.outcome == 'failure'
