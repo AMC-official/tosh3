@@ -31,8 +31,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install packages in a FreeBSD VM
-        id: deps
+      # One VM for install and build: a second step would boot a fresh VM
+      # without the packages. The action stops at the first failing command,
+      # so the script runs with -e off and the log is checked on the host.
+      - name: Build in a FreeBSD VM
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.1"
@@ -40,38 +42,57 @@ jobs:
           run: |
             set +e
             {
-              echo "== uname"
-              uname -a
-              echo "== df"
-              df -h
-              echo "== pkg update"
-              pkg update -y
-              echo "== pkg install"
-              pkg install -y node20 npm-node20 rust gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
-              echo "== pkg status $?"
-              echo "== df after"
-              df -h
-              echo "== done"
-            } > freebsd-install.log 2>&1
-            tail -n 60 freebsd-install.log
+              pkg install -y node npm rust gtk3 webkit2-gtk_41 librsvg2 libayatana-appindicator
+              echo "== install status $?"
+              sh scripts/release-freebsd.sh
+              echo "== build status $?"
+            } > freebsd-build.log 2>&1
+            tail -n 60 freebsd-build.log
             exit 0
 
-      - name: Save the install log
+      - name: Save the build log
         if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -f freebsd-install.log ]; then
+          if [ -f freebsd-build.log ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git checkout -B ci/freebsd-log
-            git add -f freebsd-install.log
-            git commit -m "ci: FreeBSD install log" || true
+            git add -f freebsd-build.log
+            git commit -m "ci: FreeBSD build log" || true
             git push -f origin ci/freebsd-log
           else
             echo "no log came back from the VM"
           fi
 
-      - name: Fail if the install failed
+      - name: Check the build
         run: |
-          grep -q '^== done' freebsd-install.log || { echo 'pkg install did not finish'; exit 1; }
+          grep -q '== install status 0' freebsd-build.log || { echo 'pkg install failed'; exit 1; }
+          grep -q '== build status 0' freebsd-build.log || { echo 'the build failed'; exit 1; }
+          test -f release/tosh3-freebsd-amd64.tar.gz || { echo 'no tarball'; exit 1; }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tosh3-freebsd-amd64
+          path: |
+            release/tosh3-freebsd-amd64.tar.gz
+            release/SHA256SUMS
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          tag="${RELEASE_TAG:-${GITHUB_REF#refs/tags/}}"
+          # The script writes one line for the tarball; keep it as a sidecar so
+          # the download can be checked without the shared SHA256SUMS file.
+          cp release/SHA256SUMS "release/tosh3-freebsd-amd64.tar.gz.sha256"
+          gh release upload "$tag" \
+            release/tosh3-freebsd-amd64.tar.gz \
+            "release/tosh3-freebsd-amd64.tar.gz.sha256" \
+            --repo "$GITHUB_REPOSITORY" --clobber
