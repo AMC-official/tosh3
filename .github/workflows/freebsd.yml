@@ -42,7 +42,7 @@ jobs:
           run: |
             set +e
             {
-              pkg install -y node npm rust gtk3 webkit2-gtk_41 librsvg2 libayatana-appindicator
+              pkg install -y node npm rust pkgconf gtk3 webkit2-gtk_41 librsvg2 libayatana-appindicator
               echo "== install status $?"
               sh scripts/release-freebsd.sh
               echo "== build status $?"
