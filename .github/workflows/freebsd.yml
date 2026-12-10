@@ -2,7 +2,7 @@ name: FreeBSD
 
 # Builds the FreeBSD amd64 tarball. GitHub has no FreeBSD runner, so the job
 # boots a FreeBSD VM and runs the same script a developer runs on a FreeBSD
-# machine: scripts/release-freebsd.sh (frontend build, cargo, then tar.gz).
+# machine: scripts/release-freebsd.sh (tauri build --no-bundle, then tar.gz).
 # On a v* tag the tarball and its .sha256 sidecar are attached to the release.
 # A manual run can attach them to an existing release with release_tag.
 
@@ -42,7 +42,7 @@ jobs:
           run: |
             set +e
             {
-              pkg install -y node npm rust pkgconf gtk3 webkit2-gtk_41 librsvg2 libayatana-appindicator
+              pkg install -y node npm rust pkgconf bzip2 gtk3 webkit2-gtk_41 librsvg2 libayatana-appindicator
               echo "== install status $?"
               sh scripts/release-freebsd.sh
               echo "== build status $?"
