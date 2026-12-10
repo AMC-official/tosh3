@@ -31,46 +31,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build in a FreeBSD VM
-        id: build
+      - name: Install packages in a FreeBSD VM
+        id: deps
         continue-on-error: true
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.1"
           usesh: true
           run: |
-            {
-              echo "== uname"
-              uname -a
-              echo "== pkg install"
-              pkg install -y node20 npm-node20 rust gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
-              echo "== build"
-              sh scripts/release-freebsd.sh
-            } > freebsd-build.log 2>&1
-            code=$?
-            tail -n 40 freebsd-build.log
-            exit $code
+            uname -a
+            pkg install -y node20 npm-node20 rust gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
 
-      # The VM step only says "ssh exited with code 1" and the job log needs a
-      # token to read, so the log goes to a branch where anyone can read it.
-      - name: Save the build log
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ -f freebsd-build.log ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git checkout -B ci/freebsd-log
-            git add -f freebsd-build.log
-            git commit -m "ci: FreeBSD build log" || true
-            git push -f origin ci/freebsd-log
-          else
-            echo "no log came back from the VM"
-          fi
+      - name: Build in a FreeBSD VM
+        id: build
+        if: steps.deps.outcome == 'success'
+        continue-on-error: true
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.1"
+          usesh: true
+          run: |
+            sh scripts/release-freebsd.sh
 
-      - name: Fail if the build failed
-        if: steps.build.outcome == 'failure'
+      - name: Fail if a step failed
+        if: steps.deps.outcome != 'success' || steps.build.outcome != 'success'
         run: exit 1
 
       - name: Upload artifact
