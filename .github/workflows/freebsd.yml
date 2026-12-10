@@ -38,13 +38,19 @@ jobs:
           release: "14.1"
           usesh: true
           run: |
+            set +e
             {
               echo "== uname"
               uname -a
+              echo "== df"
+              df -h
               echo "== pkg update"
-              pkg update -y || true
+              pkg update -y
               echo "== pkg install"
               pkg install -y node20 npm-node20 rust gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
+              echo "== pkg status $?"
+              echo "== df after"
+              df -h
               echo "== done"
             } > freebsd-install.log 2>&1
             tail -n 60 freebsd-install.log
