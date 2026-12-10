@@ -65,12 +65,13 @@ fi
 
 # tauri build runs beforeBuildCommand (npm run build:tauri) and then cargo.
 # The npm CLI has no FreeBSD binary, so on a machine without one the same two
-# steps run directly.
+# steps run directly. The custom-protocol feature is required: without it the
+# binary is a dev build and opens devUrl (localhost) instead of dist/.
 if npx --yes @tauri-apps/cli@2 build --no-bundle; then
 	:
 else
 	npm run build:tauri
-	( cd src-tauri && cargo build --release )
+	( cd src-tauri && cargo build --release --features tauri/custom-protocol )
 fi
 
 [ -f "$BIN" ] || fail "the build finished but $BIN is missing"
