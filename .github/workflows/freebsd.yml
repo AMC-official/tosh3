@@ -1,0 +1,60 @@
+name: FreeBSD
+
+# Builds the FreeBSD amd64 tarball. GitHub has no FreeBSD runner, so the job
+# boots a FreeBSD VM and runs the same script a developer runs on a FreeBSD
+# machine: scripts/release-freebsd.sh (tauri build --no-bundle, then tar.gz).
+# On a v* tag the tarball and its .sha256 sidecar are attached to the release.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: freebsd-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build FreeBSD amd64
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build in a FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.1"
+          usesh: true
+          prepare: |
+            pkg install -y node20 npm-node20 rust gtk3 webkit2gtk-4.1 librsvg2 libxdo libayatana-appindicator
+          run: |
+            sh scripts/release-freebsd.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tosh3-freebsd-amd64
+          path: |
+            release/tosh3-freebsd-amd64.tar.gz
+            release/SHA256SUMS
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          # The script writes one line for the tarball; keep it as a sidecar so
+          # the download can be checked without the shared SHA256SUMS file.
+          cp release/SHA256SUMS "release/tosh3-freebsd-amd64.tar.gz.sha256"
+          gh release upload "$tag" \
+            release/tosh3-freebsd-amd64.tar.gz \
+            "release/tosh3-freebsd-amd64.tar.gz.sha256" \
+            --repo "$GITHUB_REPOSITORY" --clobber
