@@ -43,6 +43,26 @@ if [ "${SKIP_INSTALL:-0}" != 1 ]; then
 	npm ci
 fi
 
+if command -v pkg-config >/dev/null 2>&1 || command -v pkgconf >/dev/null 2>&1; then
+	# FreeBSD ships bzip2 without a pkg-config file, but freetype2 requires
+	# bzip2.pc. Write the file for the installed library.
+	if [ ! -f /usr/local/libdata/pkgconfig/bzip2.pc ]; then
+		mkdir -p /usr/local/libdata/pkgconfig
+		cat >/usr/local/libdata/pkgconfig/bzip2.pc <<'EOF'
+prefix=/usr/local
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: bzip2
+Description: bzip2 compression library
+Version: 1.0.8
+Libs: -L${libdir} -lbz2
+Cflags: -I${includedir}
+EOF
+	fi
+fi
+
 # tauri build runs beforeBuildCommand (npm run build:tauri) and then cargo.
 # The npm CLI has no FreeBSD binary, so on a machine without one the same two
 # steps run directly.
