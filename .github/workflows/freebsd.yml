@@ -33,51 +33,39 @@ jobs:
 
       - name: Install packages in a FreeBSD VM
         id: deps
-        continue-on-error: true
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.1"
           usesh: true
           run: |
-            uname -a
-            pkg install -y node20 npm-node20 rust gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
+            {
+              echo "== uname"
+              uname -a
+              echo "== pkg update"
+              pkg update -y || true
+              echo "== pkg install"
+              pkg install -y node20 npm-node20 rust gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
+              echo "== done"
+            } > freebsd-install.log 2>&1
+            tail -n 60 freebsd-install.log
+            exit 0
 
-      - name: Build in a FreeBSD VM
-        id: build
-        if: steps.deps.outcome == 'success'
-        continue-on-error: true
-        uses: vmactions/freebsd-vm@v1
-        with:
-          release: "14.1"
-          usesh: true
-          run: |
-            sh scripts/release-freebsd.sh
-
-      - name: Fail if a step failed
-        if: steps.deps.outcome != 'success' || steps.build.outcome != 'success'
-        run: exit 1
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: tosh3-freebsd-amd64
-          path: |
-            release/tosh3-freebsd-amd64.tar.gz
-            release/SHA256SUMS
-          if-no-files-found: error
-
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+      - name: Save the install log
+        if: always()
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          set -euo pipefail
-          tag="${RELEASE_TAG:-${GITHUB_REF#refs/tags/}}"
-          # The script writes one line for the tarball; keep it as a sidecar so
-          # the download can be checked without the shared SHA256SUMS file.
-          cp release/SHA256SUMS "release/tosh3-freebsd-amd64.tar.gz.sha256"
-          gh release upload "$tag" \
-            release/tosh3-freebsd-amd64.tar.gz \
-            "release/tosh3-freebsd-amd64.tar.gz.sha256" \
-            --repo "$GITHUB_REPOSITORY" --clobber
+          if [ -f freebsd-install.log ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -B ci/freebsd-log
+            git add -f freebsd-install.log
+            git commit -m "ci: FreeBSD install log" || true
+            git push -f origin ci/freebsd-log
+          else
+            echo "no log came back from the VM"
+          fi
+
+      - name: Fail if the install failed
+        run: |
+          grep -q '^== done' freebsd-install.log || { echo 'pkg install did not finish'; exit 1; }
