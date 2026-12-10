@@ -43,10 +43,8 @@ if [ "${SKIP_INSTALL:-0}" != 1 ]; then
 	npm ci
 fi
 
-# The npm CLI ships no FreeBSD binary and tauri-bundler does not compile on
-# FreeBSD, so skip the CLI: run its beforeBuildCommand, then cargo itself.
-npm run build:tauri
-( cd src-tauri && cargo build --release )
+# tauri build runs beforeBuildCommand (npm run build:tauri) and then cargo.
+npx --yes @tauri-apps/cli@2 build --no-bundle
 
 [ -f "$BIN" ] || fail "the build finished but $BIN is missing"
 
