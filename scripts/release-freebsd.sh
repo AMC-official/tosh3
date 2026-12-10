@@ -69,7 +69,7 @@ Run:
 
 The binary needs GTK 3 and WebKitGTK 4.1 at run time:
 
-  doas pkg install gtk3 webkit2gtk-4.1 librsvg2 libxdo libayatana-appindicator
+  doas pkg install gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
 
 The app keeps its projects in the browser storage of its own profile, so
 nothing else is needed to start.
