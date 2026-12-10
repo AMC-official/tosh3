@@ -50,26 +50,10 @@ jobs:
             tail -n 60 freebsd-build.log
             exit 0
 
-      - name: Save the build log
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ -f freebsd-build.log ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git checkout -B ci/freebsd-log
-            git add -f freebsd-build.log
-            git commit -m "ci: FreeBSD build log" || true
-            git push -f origin ci/freebsd-log
-          else
-            echo "no log came back from the VM"
-          fi
-
       - name: Check the build
         run: |
-          grep -q '== install status 0' freebsd-build.log || { echo 'pkg install failed'; exit 1; }
-          grep -q '== build status 0' freebsd-build.log || { echo 'the build failed'; exit 1; }
+          grep -q '== install status 0' freebsd-build.log || { echo 'pkg install failed'; tail -n 40 freebsd-build.log; exit 1; }
+          grep -q '== build status 0' freebsd-build.log || { echo 'the build failed'; tail -n 40 freebsd-build.log; exit 1; }
           test -f release/tosh3-freebsd-amd64.tar.gz || { echo 'no tarball'; exit 1; }
 
       - name: Upload artifact
