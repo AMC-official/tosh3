@@ -92,9 +92,21 @@ app/dmg package types, so `tauri build` needs `--no-bundle` on FreeBSD.
 npx @tauri-apps/cli@2 build --no-bundle
 ```
 
-Wrapping the binary (tar.gz, a port Makefile, a `.pkg`) is a manual step. If a
-transitive crate lags behind the BSD cfgs, patch that crate locally; the tauri
-crates themselves handle FreeBSD.
+`scripts/release-freebsd.sh` does the whole release in one step: it checks the
+host, runs `npm ci`, builds with `--no-bundle`, and writes
+`release/tosh3-freebsd-amd64.tar.gz` (binary, `LICENSE`, `README.md`,
+`INSTALL.txt`) plus a `SHA256SUMS` line.
+
+```bash
+sh scripts/release-freebsd.sh
+
+# also attach it to a release
+UPLOAD_TAG=v0.9.0b-r2 sh scripts/release-freebsd.sh
+```
+
+Set `SKIP_INSTALL=1` to reuse an existing `node_modules`. A port Makefile or a
+`.pkg` is still a manual step. If a transitive crate lags behind the BSD cfgs,
+patch that crate locally; the tauri crates themselves handle FreeBSD.
 
 ## Android (experimental)
 

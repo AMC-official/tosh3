@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#1e1b29">
-<meta name="description" content="Download Tosh3: Windows exe, Linux AppImages, multi-ABI Android APK and source zips.">
+<meta name="description" content="Download Tosh3: Windows exe, Linux AppImages, FreeBSD tarball, multi-ABI Android APK and source zips.">
 <link rel="icon" href="tosh3-logo.svg" type="image/svg+xml">
 <title>Tosh3 — Downloads</title>
 <style>
@@ -116,7 +116,7 @@
 </header>
 <main>
   <div class="container hero">
-    <div class="badge rise">v0.9.0b-r1 · Open Source</div>
+    <div class="badge rise">v0.9.0b-r2 · Open Source</div>
     <h1 class="rise" style="--i:1">Downloads</h1>
     <p class="rise" style="--i:2">The web app runs in your browser; these downloads are for offline use, the desktop shells and the experimental Android build.</p>
   </div>
@@ -129,15 +129,11 @@
         <h3>tosh3.exe</h3>
         <p class="muted">Standalone Windows executable. No install needed — just run it.</p>
         <div class="downloads">
-          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/tosh3.exe">tosh3.exe (9,083,392 bytes)</a>
-          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r1">Release page</a>
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/tosh3.exe">tosh3.exe</a>
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r2">Release page</a>
         </div>
-        <details style="margin-top:0.5rem; color:var(--muted); font-size:0.85rem;">
-          <summary style="cursor:pointer;">Verify (SHA-256)</summary>
-          <ul class="hashes">
-            <li><strong>tosh3.exe</strong><br>501798380055baa05e8ddd91a9c8c5f3809ff8146bc60d5fa51fffbeb4feb508</li>
-          </ul>
-        </details>
+        <p class="muted" style="font-size:0.85rem; margin:0.75rem 0 0;">SHA-256: see
+          <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/SHA256SUMS">SHA256SUMS</a>.</p>
       </div>
     </section>
 
@@ -147,18 +143,13 @@
         <h3>tosh3-android.apk</h3>
         <p class="muted">Multi-ABI: arm64, armv7, x86, x86_64. minSdk 24. Built by CI and signed on the version tag. Experimental target — the web app and desktop shells stay the supported ones.</p>
         <div class="downloads">
-          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/tosh3-android.apk">tosh3-android.apk (40,999,718 bytes)</a>
-          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r1">Release page</a>
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/tosh3-android.apk">tosh3-android.apk</a>
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r2">Release page</a>
         </div>
-        <details style="margin-top:0.5rem; color:var(--muted); font-size:0.85rem;">
-          <summary style="cursor:pointer;">Verify (SHA-256)</summary>
-          <ul class="hashes">
-            <li><strong>tosh3-android.apk</strong><br>7e3ff0289910bf10e44511b12a154939fbb319f6ae32552b0b5fcd79d8f1ec0e</li>
-          </ul>
-          <p style="margin:0.4rem 0 0; font-size:0.8rem;">Compare with <code>sha256sum tosh3-android.apk</code> (Linux),
-            <code>shasum -a 256</code> (macOS) or <code>Get-FileHash</code> (Windows). See
-            <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/SHA256SUMS">SHA256SUMS</a> for all files.</p>
-        </details>
+        <p class="muted" style="font-size:0.85rem; margin:0.75rem 0 0;">SHA-256: compare with
+          <code>sha256sum tosh3-android.apk</code> (Linux), <code>shasum -a 256</code> (macOS) or
+          <code>Get-FileHash</code> (Windows). See
+          <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/SHA256SUMS">SHA256SUMS</a> for all files.</p>
         <p class="muted" style="font-size:0.85rem; margin-top:0.75rem;">
           Install with <code>adb install tosh3-android.apk</code>, or allow installs from your file manager.
           Upgrading needs an uninstall for now (throwaway signing key until the stable keystore is configured).
@@ -172,48 +163,59 @@
         <h3>amd64 (x86_64)</h3>
         <p class="muted">Built natively on Ubuntu 22.04. Run with <code>chmod +x</code> then execute.</p>
         <div class="downloads">
-          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/Tosh3_0.9.0_amd64.AppImage">Tosh3_0.9.0_amd64.AppImage (85,993,976 bytes)</a>
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/Tosh3_0.9.0_amd64.AppImage">Tosh3_0.9.0_amd64.AppImage</a>
         </div>
-        <ul class="hashes">
-          <li><strong>Tosh3_0.9.0_amd64.AppImage</strong><br>200844a295a91e93e7c8c8a368b3981408a9f0a1bd14478a68b64ab386d5d4a1</li>
-        </ul>
       </div>
       <div class="card reveal">
         <h3>arm64 (aarch64)</h3>
         <p class="muted">Built on GitHub's ARM runner. Run with <code>chmod +x</code> then execute.</p>
         <div class="downloads">
-          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/Tosh3_0.9.0_aarch64.AppImage">Tosh3_0.9.0_aarch64.AppImage (84,093,448 bytes)</a>
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/Tosh3_0.9.0_aarch64.AppImage">Tosh3_0.9.0_aarch64.AppImage</a>
         </div>
-        <ul class="hashes">
-          <li><strong>Tosh3_0.9.0_aarch64.AppImage</strong><br>7510e4f3f06cec954c9bcaca45a68a6c68beb2045adfa140441adce80aa76ed7</li>
-        </ul>
       </div>
       <p class="muted" style="font-size:0.85rem;">
-        All files are also listed in <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/SHA256SUMS">SHA256SUMS</a>.
+        All files are also listed in <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/SHA256SUMS">SHA256SUMS</a>.
         Verify with <code>sha256sum -c SHA256SUMS</code>.
       </p>
     </section>
 
     <section>
+      <h2 class="reveal"><img src="freebsd.svg" alt="" style="height:1.4rem;width:auto;vertical-align:middle;margin-right:0.5rem;">FreeBSD (amd64)</h2>
+      <div class="card reveal">
+        <h3>tosh3-freebsd-amd64.tar.gz</h3>
+        <p class="muted">Built natively on FreeBSD amd64. The archive holds the <code>tosh3</code> binary, the licence, the README and an install note.</p>
+        <div class="downloads">
+          <a class="btn btn-primary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/tosh3-freebsd-amd64.tar.gz">tosh3-freebsd-amd64.tar.gz</a>
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r2">Release page</a>
+        </div>
+        <p class="muted" style="font-size:0.85rem; margin:0.75rem 0 0;">
+          Needs GTK 3 and WebKitGTK 4.1 at run time:
+          <code>doas pkg install gtk3 webkit2gtk-4.1 librsvg2 libxdo libayatana-appindicator</code>.
+          Unpack, then <code>doas cp tosh3 /usr/local/bin/tosh3</code>.
+          SHA-256: see
+          <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/tosh3-freebsd-amd64.tar.gz.sha256">tosh3-freebsd-amd64.tar.gz.sha256</a>.
+        </p>
+      </div>
+    </section>
+
+    <section>
       <h2 class="reveal">Source (zip)</h2>
       <div class="card reveal">
-        <h3>tosh3-v0.9.0b-r1.zip</h3>
+        <h3>tosh3-v0.9.0b-r2.zip</h3>
         <p class="muted">Source archive of the tagged release.</p>
         <div class="downloads">
-          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/tosh3-v0.9.0b-r1.zip">tosh3-v0.9.0b-r1.zip (6,450,582 bytes)</a>
-          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r1/tosh3-v0.9.0b-r1-full.zip">tosh3-v0.9.0b-r1-full.zip (12,787,807 bytes)</a>
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/tosh3-v0.9.0b-r2.zip">tosh3-v0.9.0b-r2.zip</a>
+          <a class="btn btn-secondary" href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/tosh3-v0.9.0b-r2-full.zip">tosh3-v0.9.0b-r2-full.zip</a>
         </div>
-        <ul class="hashes">
-          <li><strong>tosh3-v0.9.0b-r1.zip</strong><br>147b97d832db3ad7fc2cae455248adb094b04361a6e05bf859e1dc6e9efd4161</li>
-          <li><strong>tosh3-v0.9.0b-r1-full.zip</strong><br>fc05f0644354c7dae9fad6c4da998f828efe0650e96061dd710d38f078350b3e</li>
-        </ul>
+        <p class="muted" style="font-size:0.85rem; margin:0.75rem 0 0;">SHA-256: see
+          <a href="https://github.com/AMC-official/tosh3/releases/download/v0.9.0b-r2/SHA256SUMS">SHA256SUMS</a>.</p>
       </div>
     </section>
 
   </div>
 </main>
 <footer>
-  <div class="container">Tosh3 · AGPL-3.0 · <a href="https://github.com/AMC-official/tosh3">GitHub</a> · <a href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r1">Release page</a></div>
+  <div class="container">Tosh3 · AGPL-3.0 · <a href="https://github.com/AMC-official/tosh3">GitHub</a> · <a href="https://github.com/AMC-official/tosh3/releases/tag/v0.9.0b-r2">Release page</a></div>
 </footer>
 
 <script>

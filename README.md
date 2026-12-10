@@ -1,9 +1,9 @@
 # Tosh3
-[![Release](https://img.shields.io/badge/release-v0.9.0b--r1-purple)](https://github.com/AMC-official/tosh3/releases)
+[![Release](https://img.shields.io/badge/release-v0.9.0b--r2-purple)](https://github.com/AMC-official/tosh3/releases)
 [![Made with](https://img.shields.io/badge/made%20with-TypeScript%20%2B%20React-blue)](https://www.typescriptlang.org/)
 [![License](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 
-> **v0.8.2b-r1 alpha** — **Fix** imported projects whose variables, lists and custom blocks start with an underscore now decompile back into valid Tosh3, so large projects such as Paper Minecraft open instead of failing to parse. Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
+> **v0.9.0b-r2 alpha** — **FreeBSD** builds now ship as a native amd64 tarball, built by CI and listed on the download page. Versions follow MAJOR.MINOR.PATCH: major for releases, minor for new features and big patches, patch (the shame number) for small fixes.
 >
 > **Alpha software.** Tosh3 is still early in development. It works, but parts are rough and some situations can
 > still produce bugs — keep backups of anything you care about and expect things to change.
@@ -100,6 +100,7 @@ Other scripts:
 | `npm run grammar` | Rebuilds `src/lang/tosh.js` from `src/lang/tosh.ne`. |
 | `npm run postinstall` | Re-copies the Scratch bundles into `public/`. |
 | `npm test` | Runs the compiler round-trip suite in `test/`. |
+| `sh scripts/release-freebsd.sh` | Builds and packs `release/tosh3-freebsd-amd64.tar.gz` on FreeBSD amd64. |
 
 ## Using the IDE
 
