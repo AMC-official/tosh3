@@ -9,5 +9,6 @@ src/lang/tosh.ts
 /freebuff-sites-build/
 
 /tosh3*.zip
+/release/
 *.p12
 .keystore-password.txt
