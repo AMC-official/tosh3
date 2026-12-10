@@ -2,7 +2,7 @@ name: FreeBSD
 
 # Builds the FreeBSD amd64 tarball. GitHub has no FreeBSD runner, so the job
 # boots a FreeBSD VM and runs the same script a developer runs on a FreeBSD
-# machine: scripts/release-freebsd.sh (tauri build --no-bundle, then tar.gz).
+# machine: scripts/release-freebsd.sh (frontend build, cargo, then tar.gz).
 # On a v* tag the tarball and its .sha256 sidecar are attached to the release.
 # A manual run can attach them to an existing release with release_tag.
 
@@ -44,9 +44,6 @@ jobs:
             {
               pkg install -y node npm rust gtk3 webkit2-gtk_41 librsvg2 libayatana-appindicator
               echo "== install status $?"
-              # The npm CLI has no FreeBSD native binding.
-              cargo install tauri-cli --version '^2' --locked
-              echo "== cli status $?"
               sh scripts/release-freebsd.sh
               echo "== build status $?"
             } > freebsd-build.log 2>&1
@@ -72,7 +69,6 @@ jobs:
       - name: Check the build
         run: |
           grep -q '== install status 0' freebsd-build.log || { echo 'pkg install failed'; exit 1; }
-          grep -q '== cli status 0' freebsd-build.log || { echo 'the Tauri CLI build failed'; exit 1; }
           grep -q '== build status 0' freebsd-build.log || { echo 'the build failed'; exit 1; }
           test -f release/tosh3-freebsd-amd64.tar.gz || { echo 'no tarball'; exit 1; }
 
