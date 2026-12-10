@@ -419,7 +419,8 @@ export default function VectorEditor({ costume, onSave, onRename }: Props) {
                 style={{ display: "block", touchAction: "none", cursor: tool === "hand" ? "grab" : tool === "select" ? "default" : tool === "text" ? "text" : "crosshair" }}
               >
                 <g dangerouslySetInnerHTML={{ __html: defs + objs.map(render).join("") + (draft ? render(draft) : "") }} />
-                {tool === "select" && (
+                {/* the box stays visible after a draw, so a new shape looks selected */}
+                {(tool === "select" || sel.length > 0) && (
                   <g pointerEvents="none">
                     {selected.length > 1 && selected.map(o => {
                       const b = bbox(o)
@@ -432,7 +433,7 @@ export default function VectorEditor({ costume, onSave, onRename }: Props) {
                       return <rect key={h} x={hp.x - s / 2} y={hp.y - s / 2} width={s} height={s} fill="#fff" stroke="#7c3aed" strokeWidth={1.5 * px} style={{ cursor: CURSOR[h] }} />
                     })}
                     {selBox && (
-                      <g pointerEvents="auto">
+                      <g pointerEvents={tool === "select" ? "auto" : "none"}>
                         <line x1={selBox.x + selBox.w / 2} y1={selBox.y} x2={selBox.x + selBox.w / 2} y2={selBox.y - 20 / zoom} stroke="#7c3aed" strokeWidth={1.5 * px} />
                         <circle cx={selBox.x + selBox.w / 2} cy={selBox.y - 20 / zoom} r={6 * px} fill="#fff" stroke="#7c3aed" strokeWidth={1.5 * px} style={{ cursor: "grab" }} />
                       </g>

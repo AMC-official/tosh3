@@ -76,6 +76,8 @@ export default function BitmapEditor({ costume, onSave, onRename }: Props) {
   const redo = useRef<ImageData[]>([])
   const [, bump] = useState(0)
   const drag = useRef<Drag | null>(null)
+  // bounds of the shape just drawn, so it looks selected until the next gesture
+  const [mark, setMark] = useState<{ x: number; y: number; w: number; h: number } | null>(null)
 
   // Start with the artwork in the middle of the visible paint area (phones see a smaller window).
   useEffect(() => {
@@ -185,6 +187,7 @@ export default function BitmapEditor({ costume, onSave, onRename }: Props) {
 
   const down = (e: React.PointerEvent) => {
     if (gesture.current || tool === "hand") return
+    setMark(null)
     const p = pos(e)
     const ctx = ctx2d()
     const x = Math.floor(Math.min(W - 1, Math.max(0, p.x))), y = Math.floor(Math.min(H - 1, Math.max(0, p.y)))
@@ -259,9 +262,17 @@ export default function BitmapEditor({ costume, onSave, onRename }: Props) {
       const c = { x: center.x + p.x - drag.current.x, y: center.y + p.y - drag.current.y }
       drag.current = null; setCenter(c); commit(c); return
     }
+    const d = drag.current
     drag.current = null
     ctx2d().globalCompositeOperation = "source-over"
     commit()
+    if (tool === "line" || tool === "rect" || tool === "ellipse") {
+      const p = pos(e)
+      setMark({
+        x: Math.min(d.x, p.x), y: Math.min(d.y, p.y),
+        w: Math.abs(p.x - d.x), h: Math.abs(p.y - d.y),
+      })
+    }
   }
 
   const toVector = () => {
@@ -320,6 +331,12 @@ export default function BitmapEditor({ costume, onSave, onRename }: Props) {
                 }}
               />
               <svg className="pointer-events-none absolute inset-0" width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+                {mark && (
+                  <rect
+                    x={mark.x} y={mark.y} width={mark.w} height={mark.h} fill="none"
+                    stroke="#7c3aed" strokeWidth={1.5 * px * 1.6} strokeDasharray={`${4 * px * 1.6} ${3 * px * 1.6}`}
+                  />
+                )}
                 <g stroke="#7c3aed" strokeWidth={2 * px * 1.6} fill="none">
                   <circle cx={center.x} cy={center.y} r={7 * px * 1.6} fill="rgba(255,255,255,.4)" />
                   <path d={`M${center.x} ${center.y - 10 * px * 1.6}V${center.y + 10 * px * 1.6}M${center.x - 10 * px * 1.6} ${center.y}H${center.x + 10 * px * 1.6}`} />
