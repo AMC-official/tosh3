@@ -79,7 +79,7 @@ rather than listed in the official platform matrix, so FreeBSD bugs get fixed by
 contributors ([tauri#12735](https://github.com/tauri-apps/tauri/issues/12735)).
 
 ```bash
-pkg install rust node20 npm-node20 gtk3 webkit2-gtk_41 librsvg2 libxdo libayatana-appindicator
+pkg install rust node npm pkgconf gtk3 webkit2-gtk_41 librsvg2 libayatana-appindicator
 npm ci
 cd src-tauri && cargo build --release
 ```
