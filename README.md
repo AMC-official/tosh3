@@ -217,3 +217,4 @@ keep the copyright and license notices in place. It comes with no warranty.
   resort the stage error offers a **Try a relaxed sandbox** button — an explicit, logged opt-in. Messages
   between the app and the stage are origin-checked, size-checked and rate limited.
 - `dist/` is a snapshot of the last verified build — run `npm run build` after changing source.
+- the compiler works sound and clear, it can perfectly compile tosh3 code into sb3, but be cautious with the decompiler, since it's reverse engineered/rewritten to gain full copyright for the AGPL license, it may not play imported projects from scratch very nicely, or won't run at all.
